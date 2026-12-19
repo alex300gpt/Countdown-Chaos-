@@ -1,134 +1,534 @@
 
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Countdown Chaos</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countdown Chaos 2.0</title>
 <style>
 *{box-sizing:border-box}
-body{
-margin:0;min-height:100vh;
-background:radial-gradient(ellipse at top,#361368,#090611 70%);
-color:white;font-family:system-ui,sans-serif;
-text-align:center;padding:24px
-}
-main{max-width:520px;margin:auto}
-h1{font-size:clamp(36px,9vw,65px);color:#ffd76a;
-text-shadow:0 0 25px #a855f7;margin-bottom:8px}
-.card{background:#1d1232;border:1px solid #7946bb;
-border-radius:24px;padding:24px;margin:20px 0}
-button,select,input{
-width:100%;padding:16px;margin:7px 0;
-border-radius:14px;border:0;font-size:17px
-}
-button{background:linear-gradient(120deg,#7928ca,#b345ed);
-color:white;font-weight:bold;cursor:pointer}
-input,select{background:#302143;color:white}
-#timer{font-size:28px;color:#ffd76a;font-weight:bold}
-#question{font-size:25px;line-height:1.4}
-small{color:#c4b5d7}
+body{margin:0;background:radial-gradient(ellipse at top,#48206c,#100b1d 70%);color:white;font:17px system-ui;min-height:100vh}
+main{max-width:560px;margin:auto;padding:22px}
+h1{font-size:clamp(42px,10vw,68px);line-height:.95;color:#ffda80;text-shadow:0 0 30px #a855f7;margin:24px 0}
+section{background:#211631;border:1px solid #7043a1;border-radius:24px;padding:22px;margin:18px 0}
+button,input,select{font:inherit;border-radius:14px;padding:14px;width:100%;margin:6px 0;border:1px solid #9564c9;color:white;background:#33234b}
+button{background:#7939d2;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45}
+button.gold{background:#ffd879;color:#211631}
+small{color:#d4b9ef}
+#clock{color:#ffd879;font-weight:bold}
+#err{color:#ffb3c5;white-space:pre-wrap}
+h2{overflow-wrap:anywhere}
+.bar{height:9px;background:#a855f7;border-radius:9px;margin:5px 0 14px}
+li{padding:5px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>COUNTDOWN<br>CHAOS 🎉</h1>
-<p>Die Nacht eskaliert.</p>
-<div class="card">
-<small>COUNTDOWN BIS 2027</small>
-<div id="timer"></div>
-</div>
-<div class="card">
-<h2>Party-Modus</h2>
-<select id="level">
-<option>Frech</option>
-<option>Wild</option>
-<option>Komplettes Chaos</option>
-</select>
-<select id="mode">
-<option>Zufallsmodus</option>
-<option>Wer würde eher?</option>
-<option>Chaos-Challenge</option>
-<option>Party-Quiz</option>
-<option>Schätzduell</option>
-</select>
-<button onclick="next()">🔥 Nächste Runde</button>
-</div>
-<div class="card">
-<small id="round">BEREIT?</small>
-<p id="question">Das Chaos kann beginnen!</p>
-<button id="reveal" hidden onclick="showAnswer()">Antwort anzeigen</button>
-<button onclick="next()">Überspringen</button>
-</div>
-<small>Countdown Chaos · Silvester 2026</small>
+<small>✦ SILVESTER EDITION ✦</small>
+<h1>COUNTDOWN<br>CHAOS.</h1>
+<div id="clock"></div>
+<section id="login" hidden>
+<h2>Wer bist du?</h2>
+<input id="name" maxlength="24" placeholder="Dein Spitzname">
+<button id="create" class="gold">Spiel erstellen</button>
+<input id="code" maxlength="6" inputmode="numeric" placeholder="6-stelliger Raumcode">
+<button id="join">Spiel beitreten</button>
+</section>
+<section id="game" hidden></section>
+<p id="err"></p>
 </main>
-<script>
-const questions={
-"Wer würde eher?":[
-["Wer würde am ehesten seinem Ex um Mitternacht schreiben?"],
-["Wer hat den fragwürdigsten Flirtgeschmack?"],
-["Wer würde aus Versehen zwei Dates gleichzeitig planen?"],
-["Wer würde am ehesten mit einem Promi flirten?"],
-["Wer würde bei einer Dating-Show komplett eskalieren?"]
-],
-"Chaos-Challenge":[
-["Flirte 20 Sekunden mit einem Gegenstand."],
-["Halte eine dramatische Liebeserklärung an eine Kartoffel."],
-["Erfinde deinen schlimmsten Anmachspruch."],
-["Tanze 15 Sekunden ohne Musik."],
-["Imitiere eine Person aus der Gruppe – freundlich bleiben!"]
-],
-"Party-Quiz":[
-["Wie viele Sekunden hat eine Stunde?","3600"],
-["Welcher Planet ist der größte?","Jupiter"],
-["Wie viele Herzen hat ein Oktopus?","Drei"],
-["Wie viele Minuten hat ein Tag?","1440"]
-],
-"Schätzduell":[
-["Wie viele Sekunden hat eine Woche?","604800"],
-["Wie hoch ist der Eiffelturm inklusive Antenne?","330 Meter"],
-["Wie viele Knochen hat ein erwachsener Mensch normalerweise?","206"]
-]
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getDatabase,ref,get,set,update,onValue} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+
+const FIREBASE_CONFIG = {
+apiKey:"AIzaSyCHYR54dACEwClcTj2WRL4zRxKMqofX1YA",
+authDomain:"countdown-chaos.firebaseapp.com",
+databaseURL:"https://countdown-chaos-default-rtdb.firebaseio.com",
+projectId:"countdown-chaos",
+storageBucket:"countdown-chaos.firebasestorage.app",
+messagingSenderId:"538626032695",
+appId:"1:538626032695:web:a7217d42aab9507c36abb2"
 };
-let round=0,answer="";
-const used=new Set();
-function next(){
-let mode=document.getElementById("mode").value;
-if(mode==="Zufallsmodus"){
-const modes=Object.keys(questions);
-mode=modes[Math.floor(Math.random()*modes.length)];
+
+const $=id=>document.getElementById(id);
+let db,uid,code,room,answers={},answerRound=-1,busy=false,unsub,unsubAnswers,renderKey='',used=[];
+const err=e=>$('err').textContent=e?.message||String(e);
+const clear=()=>$('err').textContent='';
+
+const questions=[];
+function add(type,level,items){
+for(const x of items){
+const a=Array.isArray(x)?x:[x];
+questions.push({
+type,level,text:a[0],
+...(a[1]!==undefined?{correct:a[1]}:{}),
+...(a[2]?{options:a[2]}:{})
+});
 }
-const level=document.getElementById("level").selectedIndex;
-const pool=questions[mode].slice(0,
-level===0?3:level===1?4:5);
-let available=pool.filter(q=>!used.has(q[0]));
-if(!available.length){
-pool.forEach(q=>used.delete(q[0]));
-available=pool;
 }
-const q=available[Math.floor(Math.random()*available.length)];
-used.add(q[0]);
-document.getElementById("round").textContent=
-"RUNDE "+(++round)+" · "+mode;
-document.getElementById("question").textContent=q[0];
-answer=q[1]||"";
-document.getElementById("reveal").hidden=!answer;
+
+add('vote',1,[
+'Wer würde bei einer Dating-Show komplett eskalieren?',
+'Wer würde am ehesten seinem Ex um Mitternacht schreiben?',
+'Wer braucht am längsten für eine Sprachnachricht?',
+'Wer würde sich beim Flirten selbst einen Korb geben?',
+'Wer würde aus Versehen in die falsche Party laufen?',
+'Wer würde am ehesten einen Promi nicht erkennen?',
+'Wer würde für Pizza einen Termin absagen?',
+'Wer würde am ehesten beim Karaoke alles geben?'
+]);
+
+add('vote',2,[
+'Wer hat den fragwürdigsten Flirtgeschmack?',
+'Wer würde am ehesten zwei Dates gleichzeitig planen?',
+'Wer würde einen peinlichen Anmachspruch ernst meinen?',
+'Wer würde am ehesten einen Crush versehentlich anschreiben?',
+'Wer würde beim ersten Date über seine Ex reden?',
+'Wer würde sich am ehesten in eine fiktive Figur verlieben?',
+'Wer würde am ehesten eine Nachricht an die falsche Person schicken?'
+]);
+
+add('vote',3,[
+'Wer würde eine Liebeserklärung an einen Döner halten?',
+'Wer würde bei einer Realityshow als Erstes für Drama sorgen?',
+'Wer würde am ehesten einen Heiratsantrag als Witz machen?',
+'Wer würde mit einem völlig absurden Outfit zum Date kommen?',
+'Wer würde am ehesten einen eigenen Fanclub gründen?',
+'Wer würde beim Flirten einen komplett erfundenen Beruf nennen?'
+]);
+
+add('estimate',1,[
+['Wie hoch ist die Zugspitze in Metern?',2962],
+['Wie viele Minuten hat ein Tag?',1440],
+['Wie viele Sekunden hat eine Stunde?',3600],
+['Wie viele Zentimeter hat ein Kilometer?',100000]
+]);
+
+add('estimate',2,[
+['Wie viele Knochen hat ein erwachsener Mensch normalerweise?',206],
+['Wie viele Sekunden hat eine Woche?',604800],
+['Wie viele Felder hat ein Schachbrett?',64],
+['Wie viele Tasten hat ein Standardklavier?',88]
+]);
+
+add('estimate',3,[
+['Wie viele Minuten hat ein Jahr mit 365 Tagen?',525600],
+['Wie viele Meter misst ein Marathon?',42195],
+['Wie viele Sekunden hat ein Tag?',86400]
+]);
+
+add('quiz',1,[
+['Wie viele Herzen hat ein Oktopus?',3,['1','2','3','4']],
+['Welcher Planet ist der größte?','Jupiter',['Mars','Jupiter','Venus','Saturn']],
+['Wie viele Seiten hat ein Würfel?',6,['4','6','8','12']]
+]);
+
+add('quiz',2,[
+['Welches Tier ist ein Säugetier?','Delfin',['Hai','Delfin','Forelle','Krake']],
+['Wie viele Ringe hat das olympische Symbol?',5,['4','5','6','7']]
+]);
+
+add('quiz',3,[
+['Was ist die Hauptstadt Australiens?','Canberra',['Sydney','Melbourne','Canberra','Perth']]
+]);
+
+add('challenge',1,[
+'Mach dein peinlichstes Siegergesicht.',
+'Imitiere einen Nachrichtensprecher.',
+'Tanze zehn Sekunden ohne Musik.'
+]);
+
+add('challenge',2,[
+'Flirte 20 Sekunden mit einem Gegenstand.',
+'Erfinde deinen schlimmsten Anmachspruch.',
+'Verkaufe einen Schuh wie ein Luxusprodukt.'
+]);
+
+add('challenge',3,[
+'Halte eine dramatische Trennungsrede an einen Stuhl.',
+'Mach eine Liebeserklärung an eine Kartoffel.',
+'Spiele einen übertrieben eifersüchtigen Toaster.'
+]);
+
+async function init(config){
+try{
+const app=initializeApp(config);
+db=getDatabase(app);
+uid=(await signInAnonymously(getAuth(app))).user.uid;
+$('login').hidden=false;
+clear();
+}catch(e){err(e)}
 }
-function showAnswer(){
-document.getElementById("question").textContent=answer;
-document.getElementById("reveal").hidden=true;
+init(FIREBASE_CONFIG);
+
+const path=(s='')=>ref(db,'rooms/'+code+(s?'/'+s:''));
+
+function name(){
+const n=$('name').value.trim();
+if(!n)throw Error('Bitte Namen eingeben.');
+return n;
 }
-function countdown(){
-let s=Math.max(0,Math.floor(
-(new Date("2027-01-01T00:00:00+01:00")-Date.now())/1000));
-document.getElementById("timer").textContent=s===0?
-"FROHES NEUES JAHR! 🎆":
-Math.floor(s/86400)+" T · "+
-Math.floor(s/3600)%24+" Std · "+
-Math.floor(s/60)%60+" Min · "+s%60+" Sek";
+
+async function enter(create){
+try{
+clear();
+const n=name();
+if(create){
+for(let i=0;i<10;i++){
+code=String(100000+Math.floor(Math.random()*900000));
+if(!(await get(path())).exists())break;
 }
-countdown();
-setInterval(countdown,1000);
+await set(path(),{
+host:uid,
+members:{[uid]:{name:n}},
+state:{phase:'lobby',round:0,scores:{[uid]:0}}
+});
+}else{
+code=$('code').value.trim();
+if(!/^\d{6}$/.test(code))throw Error('Bitte sechsstelligen Code eingeben.');
+const r=(await get(path())).val();
+if(!r)throw Error('Raum nicht gefunden.');
+if(r.state.phase!=='lobby'&&!r.members?.[uid])throw Error('Spiel läuft bereits.');
+if(Object.keys(r.members||{}).length>=12&&!r.members?.[uid])throw Error('Raum voll.');
+if(!r.members?.[uid]){
+await set(path('members/'+uid),{name:n});
+}
+}
+$('login').hidden=true;
+$('game').hidden=false;
+unsub=onValue(path(),snap=>{
+room=snap.val();
+if(!room)return;
+sync();
+render();
+advance();
+score();
+},err);
+}catch(e){err(e)}
+}
+
+$('create').onclick=()=>enter(true);
+$('join').onclick=()=>enter(false);
+
+function sync(){
+let s=room.state;
+if(s.phase==='result'&&answerRound!==s.round){
+unsubAnswers?.();
+answerRound=s.round;
+answers={};
+unsubAnswers=onValue(
+ref(db,`answers/${code}/${s.round}`),
+snap=>{
+answers=snap.val()||{};
+render();
+score();
+},err);
+}else if(s.phase!=='result'){
+unsubAnswers?.();
+answerRound=-1;
+answers={};
+}
+}
+
+async function advance(){
+const s=room.state;
+if(room.host!==uid||busy||s.phase!=='question')return;
+if(Object.keys(s.roster||{}).every(t=>room.submitted?.[s.round]?.[t])){
+busy=true;
+try{
+await update(path('state'),{phase:'result'});
+}catch(e){err(e)}
+finally{
+busy=false;
+score();
+}
+}
+}
+
+async function score(){
+if(!room)return;
+const s=room.state;
+if(room.host!==uid||busy||s.phase!=='result'||s.scored)return;
+if(Object.keys(answers).length<Object.keys(s.roster).length)return;
+busy=true;
+try{
+let scores={...s.scores};
+let q=questions[s.q];
+let vals=Object.entries(answers).filter(([t,v])=>s.roster[t]&&v!=='skip');
+
+for(const t of Object.keys(s.roster))scores[t]??=0;
+
+if(q.type==='vote'){
+for(const [,v] of vals){
+if(s.roster[v])scores[v]++;
+}
+}else if(q.type==='estimate'){
+let nums=vals.filter(([,v])=>typeof v==='number'&&Number.isFinite(v));
+let best=Math.min(...nums.map(([,v])=>Math.abs(v-q.correct)));
+for(const [t,v] of nums){
+if(Math.abs(v-q.correct)===best){
+scores[t]+=v===q.correct?3:2;
+}
+}
+}else{
+for(const [t,v] of vals){
+if(q.type==='quiz'?String(v)===String(q.correct):v==='done'){
+scores[t]+=2;
+}
+}
+}
+await update(path('state'),{scores,scored:true});
+}catch(e){err(e)}
+finally{busy=false}
+}
+
+async function next(){
+if(busy)return;
+busy=true;
+try{
+let mode=$('mode').value;
+let level=+$('level').value;
+localStorage.ccMode=mode;
+localStorage.ccLevel=level;
+
+let pool=questions.map((q,i)=>({...q,i})).filter(q=>
+q.level<=level&&(mode==='mix'||q.type===mode)
+);
+
+let fresh=pool.filter(q=>!used.includes(q.i));
+if(!fresh.length){
+used=[];
+fresh=pool;
+}
+
+let q=fresh[Math.floor(Math.random()*fresh.length)];
+let roster=Object.fromEntries(Object.keys(room.members).map(t=>[t,true]));
+
+if(Object.keys(roster).length<2){
+throw Error('Mindestens zwei Spieler nötig.');
+}
+
+used.push(q.i);
+await set(path('state'),{
+phase:'question',
+round:room.state.round+1,
+q:q.i,
+roster,
+scores:room.state.scores||{},
+scored:false
+});
+}catch(e){err(e)}
+finally{
+busy=false;
+advance();
+}
+}
+
+async function submit(v){
+try{
+clear();
+let s=room.state;
+if(s.phase!=='question'||room.submitted?.[s.round]?.[uid])return;
+
+await update(ref(db),{
+[`answers/${code}/${s.round}/${uid}`]:v,
+[`rooms/${code}/submitted/${s.round}/${uid}`]:true
+});
+}catch(e){err(e)}
+}
+
+function el(tag,text,p){
+let e=document.createElement(tag);
+e.textContent=text;
+p.append(e);
+return e;
+}
+
+function btn(text,fn,p){
+let b=el('button',text,p);
+b.onclick=fn;
+return b;
+}
+
+function select(id,items,value,p){
+let e=el('select','',p);
+e.id=id;
+for(const [v,n] of items){
+el('option',n,e).value=v;
+}
+e.value=value;
+return e;
+}
+
+function render(){
+if(!room)return;
+
+let s=room.state;
+let g=$('game');
+let members=room.members||{};
+let q=questions[s.q];
+let host=room.host===uid;
+let mode=$('mode')?.value||localStorage.ccMode||'mix';
+let level=$('level')?.value||localStorage.ccLevel||'1';
+let draft=$('guess')?.value||'';
+
+let key=JSON.stringify([room,answers]);
+if(key===renderKey)return;
+renderKey=key;
+g.replaceChildren();
+
+el('small',`RAUM ${code} · ${Object.keys(members).length}/12 Spieler`,g);
+el('h2',s.phase==='lobby'?'Party-Lobby':`Runde ${s.round}`,g);
+
+if(s.phase==='lobby'){
+for(const m of Object.values(members)){
+el('p','● '+m.name,g);
+}
+el('p','Teile den Raumcode mit deinen Freunden.',g);
+}else if(q){
+el('h2',q.text,g);
+let submitted=room.submitted?.[s.round]||{};
+let total=Object.keys(s.roster).length;
+
+el('p',`${Object.keys(submitted).length} / ${total} abgegeben`,g);
+
+if(s.phase==='question'){
+if(submitted[uid]){
+el('p','✓ Abgegeben. Warte auf die anderen …',g);
+}else if(s.roster[uid]){
+if(q.type==='vote'){
+for(const t of Object.keys(s.roster)){
+btn(members[t].name,()=>submit(t),g);
+}
+}else if(q.type==='estimate'){
+let i=el('input','',g);
+i.id='guess';
+i.type='number';
+i.inputMode='decimal';
+i.placeholder='Deine Schätzung';
+i.value=draft;
+
+btn('Zahl abgeben',()=>{
+if(i.value!==''&&Number.isFinite(Number(i.value))){
+submit(Number(i.value));
+}
+},g);
+
+}else if(q.type==='quiz'){
+for(const v of q.options){
+btn(v,()=>submit(v),g);
+}
+}else{
+btn('Geschafft!',()=>submit('done'),g);
+}
+btn('Überspringen',()=>submit('skip'),g);
+}
+}else{
+el('h3','🎉 Auswertung',g);
+
+if(Object.keys(answers).length<total){
+el('p','Ergebnisse werden geladen …',g);
+}else if(q.type==='vote'){
+let counts=Object.fromEntries(Object.keys(s.roster).map(t=>[t,0]));
+
+for(const v of Object.values(answers)){
+if(v in counts)counts[v]++;
+}
+
+let best=Math.max(...Object.values(counts));
+
+el('h3',best?
+Object.keys(counts).filter(t=>counts[t]===best).map(t=>members[t].name).join(' & ')+' gewinnt!'
+:'Keine Stimmen',g);
+
+for(const [t,n] of Object.entries(counts).sort((a,b)=>b[1]-a[1])){
+el('div',`${members[t].name}: ${n} Stimmen`,g);
+let bar=el('div','',g);
+bar.className='bar';
+bar.style.width=(100*n/total)+'%';
+}
+
+}else{
+if(q.correct!==undefined){
+el('h3','Richtige Antwort: '+q.correct,g);
+}
+
+let entries=Object.entries(answers);
+
+if(q.type==='estimate'){
+entries.sort((a,b)=>
+(a[1]==='skip'?Infinity:Math.abs(a[1]-q.correct))-
+(b[1]==='skip'?Infinity:Math.abs(b[1]-q.correct))
+);
+}
+
+for(const [t,v] of entries){
+el('p',members[t].name+': '+(
+v==='skip'?'Übersprungen':
+v==='done'?'Geschafft':v
+),g);
+}
+
+if(q.type==='estimate'){
+let valid=entries.filter(([,v])=>typeof v==='number');
+
+if(valid.length){
+let best=Math.abs(valid[0][1]-q.correct);
+el('h3','🏆 '+valid.filter(([,v])=>
+Math.abs(v-q.correct)===best
+).map(([t])=>members[t].name).join(' & '),g);
+}
+}
+}
+el('p','Jetzt könnt ihr gemeinsam diskutieren.',g);
+}
+}
+
+if(host&&(s.phase==='lobby'||s.phase==='result'&&s.scored)){
+select('mode',[
+['mix','Zufallsmix'],
+['vote','Wer würde eher?'],
+['estimate','Schätzduell'],
+['quiz','Party-Quiz'],
+['challenge','Chaos-Challenge']
+],mode,g);
+
+select('level',[
+['1','Frech'],
+['2','Wild'],
+['3','Komplettes Chaos']
+],level,g);
+
+btn(s.phase==='lobby'?'Spiel starten':'Nächste Runde',next,g).className='gold';
+}
+
+el('h3','🏆 Rangliste',g);
+let ol=el('ol','',g);
+
+for(const [t,m] of Object.entries(members).sort((a,b)=>
+(s.scores?.[b[0]]||0)-(s.scores?.[a[0]]||0)
+)){
+el('li',m.name+' · '+(s.scores?.[t]||0)+' Punkte',ol);
+}
+}
+
+function clock(){
+let n=Math.max(0,Math.floor(
+(Date.parse('2027-01-01T00:00:00+01:00')-Date.now())/1000
+));
+
+$('clock').textContent=n?
+`${Math.floor(n/86400)} T · ${Math.floor(n/3600)%24} Std · ${Math.floor(n/60)%60} Min · ${n%60} Sek`
+:'🎆 Frohes neues Jahr!';
+}
+
+clock();
+setInterval(clock,1000);
 </script>
 </body>
 </html>
