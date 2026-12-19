@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countdown Chaos</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;
+background:radial-gradient(ellipse at top,#361368,#090611 70%);
+color:white;font-family:system-ui,sans-serif;
+text-align:center;padding:24px
+}
+main{max-width:520px;margin:auto}
+h1{font-size:clamp(36px,9vw,65px);color:#ffd76a;
+text-shadow:0 0 25px #a855f7;margin-bottom:8px}
+.card{background:#1d1232;border:1px solid #7946bb;
+border-radius:24px;padding:24px;margin:20px 0}
+button,select,input{
+width:100%;padding:16px;margin:7px 0;
+border-radius:14px;border:0;font-size:17px
+}
+button{background:linear-gradient(120deg,#7928ca,#b345ed);
+color:white;font-weight:bold;cursor:pointer}
+input,select{background:#302143;color:white}
+#timer{font-size:28px;color:#ffd76a;font-weight:bold}
+#question{font-size:25px;line-height:1.4}
+small{color:#c4b5d7}
+</style>
+</head>
+<body>
+<main>
+<h1>COUNTDOWN<br>CHAOS 🎉</h1>
+<p>Die Nacht eskaliert.</p>
+<div class="card">
+<small>COUNTDOWN BIS 2027</small>
+<div id="timer"></div>
+</div>
+<div class="card">
+<h2>Party-Modus</h2>
+<select id="level">
+<option>Frech</option>
+<option>Wild</option>
+<option>Komplettes Chaos</option>
+</select>
+<select id="mode">
+<option>Zufallsmodus</option>
+<option>Wer würde eher?</option>
+<option>Chaos-Challenge</option>
+<option>Party-Quiz</option>
+<option>Schätzduell</option>
+</select>
+<button onclick="next()">🔥 Nächste Runde</button>
+</div>
+<div class="card">
+<small id="round">BEREIT?</small>
+<p id="question">Das Chaos kann beginnen!</p>
+<button id="reveal" hidden onclick="showAnswer()">Antwort anzeigen</button>
+<button onclick="next()">Überspringen</button>
+</div>
+<small>Countdown Chaos · Silvester 2026</small>
+</main>
+<script>
+const questions={
+"Wer würde eher?":[
+["Wer würde am ehesten seinem Ex um Mitternacht schreiben?"],
+["Wer hat den fragwürdigsten Flirtgeschmack?"],
+["Wer würde aus Versehen zwei Dates gleichzeitig planen?"],
+["Wer würde am ehesten mit einem Promi flirten?"],
+["Wer würde bei einer Dating-Show komplett eskalieren?"]
+],
+"Chaos-Challenge":[
+["Flirte 20 Sekunden mit einem Gegenstand."],
+["Halte eine dramatische Liebeserklärung an eine Kartoffel."],
+["Erfinde deinen schlimmsten Anmachspruch."],
+["Tanze 15 Sekunden ohne Musik."],
+["Imitiere eine Person aus der Gruppe – freundlich bleiben!"]
+],
+"Party-Quiz":[
+["Wie viele Sekunden hat eine Stunde?","3600"],
+["Welcher Planet ist der größte?","Jupiter"],
+["Wie viele Herzen hat ein Oktopus?","Drei"],
+["Wie viele Minuten hat ein Tag?","1440"]
+],
+"Schätzduell":[
+["Wie viele Sekunden hat eine Woche?","604800"],
+["Wie hoch ist der Eiffelturm inklusive Antenne?","330 Meter"],
+["Wie viele Knochen hat ein erwachsener Mensch normalerweise?","206"]
+]
+};
+let round=0,answer="";
+const used=new Set();
+function next(){
+let mode=document.getElementById("mode").value;
+if(mode==="Zufallsmodus"){
+const modes=Object.keys(questions);
+mode=modes[Math.floor(Math.random()*modes.length)];
+}
+const level=document.getElementById("level").selectedIndex;
+const pool=questions[mode].slice(0,
+level===0?3:level===1?4:5);
+let available=pool.filter(q=>!used.has(q[0]));
+if(!available.length){
+pool.forEach(q=>used.delete(q[0]));
+available=pool;
+}
+const q=available[Math.floor(Math.random()*available.length)];
+used.add(q[0]);
+document.getElementById("round").textContent=
+"RUNDE "+(++round)+" · "+mode;
+document.getElementById("question").textContent=q[0];
+answer=q[1]||"";
+document.getElementById("reveal").hidden=!answer;
+}
+function showAnswer(){
+document.getElementById("question").textContent=answer;
+document.getElementById("reveal").hidden=true;
+}
+function countdown(){
+let s=Math.max(0,Math.floor(
+(new Date("2027-01-01T00:00:00+01:00")-Date.now())/1000));
+document.getElementById("timer").textContent=s===0?
+"FROHES NEUES JAHR! 🎆":
+Math.floor(s/86400)+" T · "+
+Math.floor(s/3600)%24+" Std · "+
+Math.floor(s/60)%60+" Min · "+s%60+" Sek";
+}
+countdown();
+setInterval(countdown,1000);
+</script>
+</body>
+</html>
