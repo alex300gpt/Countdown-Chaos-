@@ -1,73 +1,65 @@
 <!doctype html>
 <html lang="de">
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Countdown Chaos 3.0</title>
+<title>Countdown Chaos 4.0</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#ffda78;--purple:#9857ff;--green:#72ffa8}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#45206e,#110b20 55%,#090711);color:#fff;font:17px system-ui,sans-serif}
-main{max-width:620px;margin:auto;padding:20px 16px 48px}
-header{margin:12px 0 24px}
-h1{font-size:clamp(43px,10vw,70px);letter-spacing:-.07em;line-height:.9;margin:12px 0;color:var(--gold);text-shadow:0 0 28px #a855f788}
-small,.muted{color:#c7badb;font-size:13px}
-h2{font-size:25px;line-height:1.2}
-h3{margin:16px 0 8px}
-section{padding:20px;border-radius:22px;background:#1f1633;border:1px solid #554177;margin:13px 0;box-shadow:0 12px 35px #0003}
-button,input,select{font:inherit;width:100%;border-radius:13px;padding:13px;margin:5px 0;border:1px solid #7856a9;background:#30234a;color:white}
-button{font-weight:750;background:#713cbe;cursor:pointer}
-button:active{transform:scale(.98)}
-button:disabled{opacity:.5;cursor:default}
-.primary{background:var(--gold);color:#23162e;border:0}
-.secondary{background:#282039}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.tile{min-height:82px;margin:0;text-align:left;background:var(--tile);border:2px solid transparent;font-size:16px}
-.tile.active{border-color:var(--gold);box-shadow:0 0 0 2px #ffda7850}
-.code{font-size:36px;font-weight:900;letter-spacing:5px;color:var(--gold)}
-.pill{display:inline-block;background:#42255c;border-radius:20px;padding:6px 12px;font-size:13px}
-.progress{background:#38284e;height:10px;border-radius:20px;overflow:hidden}
-.progress>div{height:100%;background:var(--purple);transition:width .25s}
-.time{color:var(--gold);font-size:36px;font-weight:900;text-align:center;margin:8px 0}
-.result{padding:24px 12px;background:#103528;border:1px solid #38bb7a;border-radius:18px;text-align:center;color:var(--green);font-size:clamp(28px,7vw,50px);font-weight:900;overflow-wrap:anywhere;animation:pop .35s ease}
-@keyframes pop{from{transform:scale(.94);opacity:.2}to{transform:scale(1);opacity:1}}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #4d3e61}
-.row span:first-child{overflow-wrap:anywhere;min-width:0}
-.bar{background:var(--purple);height:8px;border-radius:10px;margin-bottom:8px}
-.podium{display:flex;align-items:flex-end;gap:8px;text-align:center;margin:20px 0}
-.stand{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
-.block{display:grid;place-items:center;border-radius:13px 13px 4px 4px;color:#23162e;font-size:30px}
-#err{color:#ffb4c6;white-space:pre-wrap}
-[hidden]{display:none!important}
+body{margin:auto;max-width:620px;padding:16px;background:radial-gradient(ellipse at top,#402060,#100b1b 65%) fixed;color:white;font:17px system-ui;overflow-wrap:anywhere;color-scheme:dark}
+h1{font-size:clamp(34px,9vw,54px);letter-spacing:-.06em;margin:15px 0;color:#ffdc81}
+section,details{background:#21182f;border:1px solid #624b80;border-radius:20px;margin:12px 0;padding:16px}
+button,input,select{width:100%;padding:14px;margin:5px 0;border-radius:14px;border:1px solid #ffffff30;background:#352550;color:white;font:inherit}
+button{background:#6936ae;font-weight:750;cursor:pointer}
+button:active{scale:.97}
+.gold{background:#ffda80;color:#251830}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{margin:0;text-align:left;min-height:84px}
+.on{outline:3px solid #ffdc81}
+small,summary{color:#dacbeb}
+#err{color:#ffacbc}
+#time{font-size:26px;color:#ffda80;font-weight:bold}
+.win{background:#123d32;color:#76ffaf;font-weight:900;text-align:center;padding:18px;border-radius:16px;font-size:32px}
+.line{padding:9px 0;border-bottom:1px solid #ffffff22}
+.pod{display:flex;align-items:end;gap:6px;text-align:center}
+.pod b{flex:1;min-width:0;border-radius:12px 12px 0 0;padding:10px 2px;color:#22142c}
+.felt{background:radial-gradient(#198261,#033e31);border:5px double #dbbb65;text-align:center}
+.card{display:inline-block;background:ivory;color:#131327;font:bold 22px Georgia;padding:9px 3px;border-radius:6px;margin:3px;box-shadow:0 3px 4px #0006;min-width:44px;animation:deal .35s}
+@keyframes deal{from{transform:translateY(-28px) rotate(12deg);opacity:0}}
+.chip{width:58px;height:58px;padding:0;border:4px dashed white;border-radius:50%;margin:4px}
+#pad{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;height:65dvh;overflow:hidden;background:#100921;border-radius:22px;text-align:center;padding:20px}
+.dot{position:absolute;translate:-50% -50%;width:72px;height:72px;border:6px solid;border-radius:50%;box-shadow:0 0 24px;pointer-events:none}
+img{display:block;width:70%;max-height:160px;object-fit:contain;margin:14px auto}
 </style>
-</head>
-<body>
-<main>
-<header>
-<small>SILVESTER EDITION · 3.0</small>
-<h1>COUNTDOWN<br>CHAOS.</h1>
-<div id="nye" class="muted"></div>
-</header>
 
-<p id="status">Verbinde mit Firebase …</p>
+<h1>Countdown Chaos <small>4.0</small></h1>
+<div id="clock"></div>
+
+<button id="mute"></button>
+
+<details>
+<summary>Musik & Effekte</summary>
+Musik
+<input type="range" id="music" value="15">
+Effekte
+<input type="range" id="fx" value="45">
+</details>
+
+<p id="err"></p>
 
 <section id="login" hidden>
-<h2>Dein Spielername</h2>
-<input id="name" maxlength="24" placeholder="Spitzname" autocomplete="nickname">
-<button id="create" class="primary">Spiel erstellen</button>
-<input id="code" maxlength="6" inputmode="numeric" placeholder="6-stelliger Raumcode">
-<button id="join">Spiel beitreten</button>
+<input id="nick" maxlength="24" placeholder="Spitzname">
+<button id="create" class="gold">Spiel erstellen</button>
+<input id="code" maxlength="6" inputmode="numeric" placeholder="Raumcode">
+<button id="join">Beitreten</button>
 </section>
 
-<div id="screen"></div>
-<p id="err" role="alert"></p>
-</main>
+<main id="g">Verbinde …</main>
 
 <script type="module">
 
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getDatabase,ref,get,set,update,onValue} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"
+import {getDatabase,ref,get,set,update,onValue} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js"
 
 const app=initializeApp({
 apiKey:"AIzaSyCHYR54dACEwClcTj2WRL4zRxKMqofX1YA",
@@ -77,1182 +69,1693 @@ projectId:"countdown-chaos",
 storageBucket:"countdown-chaos.firebasestorage.app",
 messagingSenderId:"538626032695",
 appId:"1:538626032695:web:a7217d42aab9507c36abb2"
-});
+})
 
-const db=getDatabase(app),auth=getAuth(app);
-const $=id=>document.getElementById(id);
+const db=getDatabase(app)
+const $=id=>document.getElementById(id)
+const g=$("g")
 
-let uid,code,room,unsub,roleUnsub;
-let roleKey="",role="",offset=0,busy=false,pending=false,draft="",draftSerial=-1;
+let me,c,r,off,offset=0
+let busy=false,local=false,sending=false
+let last="",audio,master,beat=0
+let stake={}
 
-const cfg={mode:"mix",level:3,total:15,seconds:30};
+const cfg={
+m:0,
+l:3,
+n:15,
+t:30,
+chips:1000
+}
 
 const modes=[
-["mix","🎉 Zufallsmix","#6436ac"],
-["vote","👀 Wer würde eher?","#a33d75"],
-["estimate","🎯 Schätzduell","#166d83"],
-["quiz","🧠 Party-Quiz","#3459a4"],
-["challenge","🔥 Chaos-Challenge","#a44622"],
-["cards","🃏 Kartenchaos","#6652a4"],
-["never","🤫 Ich hab noch nie","#a33569"],
-["party","🥤 Partyduell (0,0 %)","#187762"],
-["imposter","🕵️ Imposter","#4950a0"]
-];
+"👀 Wer würde eher?",
+"🎯 Schätzduell",
+"🤫 Ich hab noch nie",
+"🎉 Partyduell",
+"🔥 Wahrheit oder Pflicht",
+"🕵️ Imposter",
+"♠ Blackjack",
+"☝ Finger Chooser"
+]
 
-const bank=[];
+const pick=a=>a[Math.floor(Math.random()*a.length)]
+const keys=Object.keys
+const now=()=>Date.now()+offset
+const R=(p="")=>ref(db,"cc3Rooms/"+c+p)
+const host=()=>r?.host===me
+const N=i=>r.members[i]?.name||"Gast"
 
-function add(mode,kind,level,items){
-for(const item of items){
-const a=Array.isArray(item)?item:[item];
-bank.push({
-id:bank.length,
-mode,kind,level,text:a[0],
-...(a[1]!==undefined?{answer:a[1]}:{}),
-...(a[2]?{choices:a[2]}:{})
-});
-}
-}
-
-add("vote","vote",1,[
-"Wer würde an Silvester als Erstes einschlafen?",
-"Wer würde Karaoke viel zu ernst nehmen?",
-"Wer würde einen Döner romantisch ansehen?",
-"Wer antwortet auf Nachrichten erst drei Tage später?",
-"Wer würde bei einer Talentshow komplett ausrasten?",
-"Wer würde sein Handy suchen, obwohl es in der Hand liegt?",
-"Wer würde am ehesten einen Promi nicht erkennen?",
-"Wer würde spontan in einen falschen Zug steigen?",
-"Wer würde seinen Geburtstag vergessen?"
-]);
-
-add("vote","vote",2,[
-"Wer würde am ehesten beim Flirten den eigenen Namen vergessen?",
-"Wer würde einem Crush aus Versehen ein peinliches Meme schicken?",
-"Wer würde bei einer Dating-Show am meisten Drama machen?",
-"Wer würde am ehesten um Mitternacht dem Ex schreiben?",
-"Wer würde einen Streit über Pizza anfangen?",
-"Wer würde sich mit einem schlechten Anmachspruch blamieren?",
-"Wer würde ein Date mit einem absurd teuren Outfit beeindrucken wollen?",
-"Wer würde als Erstes eine völlig unnötige Sprachnachricht von zehn Minuten schicken?",
-"Wer würde behaupten, alles im Griff zu haben, obwohl nichts klappt?"
-]);
-
-add("vote","vote",3,[
-"Wer würde in einer Realityshow nach fünf Minuten einen Skandal auslösen?",
-"Wer würde während eines ernsten Gesprächs laut lachen?",
-"Wer würde sich bei seinem eigenen Überraschungsauftritt versprechen?",
-"Wer würde eine dramatische Trennung von seinem Lieblingsessen inszenieren?",
-"Wer würde für fünf Euro einen peinlichen Werbespot drehen?",
-"Wer würde eine Einladung aus Versehen an die gesamte Gruppe schicken?",
-"Wer würde beim Versuch, cool zu wirken, über die eigenen Füße stolpern?",
-"Wer würde einen Fanclub für sich selbst gründen?",
-"Wer würde beim ersten Date einen komplett absurden Beruf erfinden?"
-]);
-
-add("estimate","estimate",1,[
-["Wie viele Minuten dauert es von 23:17 bis Mitternacht?",43],
-["Wie viele Sekunden hat eine Stunde Party?",3600],
-["Wie hoch ist Deutschlands höchster Berg in Metern?",2962],
-["Wie viele Minuten stecken in einem ganzen Wochenende (48 Stunden)?",2880],
-["Wie viele Tage hat ein Schaltjahr?",366],
-["Wie viele Sekunden dauert ein Countdown von drei Minuten?",180]
-]);
-
-add("estimate","estimate",2,[
-["Wie viele Minuten dauern zehn Songs mit jeweils 3:30 Minuten?",35],
-["Wie viele Meter misst ein Marathon?",42195],
-["Wie viele Sekunden hat eine Woche?",604800],
-["Wie viele Minuten hat ein Jahr mit 365 Tagen?",525600],
-["Wie viele Quadrate hat ein Schachbrett aus 8 mal 8 kleinen Feldern?",64],
-["Wie viele Tasten hat ein Standardklavier?",88]
-]);
-
-add("estimate","estimate",3,[
-["Wie viele Sekunden hat ein halber Tag?",43200],
-["Wie viele Minuten sind 45 Runden à 40 Sekunden?",30],
-["Wie viele Sekunden liegen zwischen 22:45 und Mitternacht?",4500],
-["Wie viele Stunden hat ein Jahr mit 365 Tagen?",8760]
-]);
-
-add("quiz","quiz",1,[
-["Welche Figur trägt eine rote Mütze mit M?","Mario",["Mario","Sonic","Kirby","Link"]],
-["Welcher Animationsfilm spielt mit einem grünen Oger?","Shrek",["Cars","Shrek","Coco","Minions"]],
-["Welches Getränk besteht klassisch aus Espresso und aufgeschäumter Milch?","Cappuccino",["Limonade","Cappuccino","Eistee","Cola"]],
-["Wie heißt der Schneemann in Die Eiskönigin?","Olaf",["Sven","Olaf","Kristoff","Hans"]]
-]);
-
-add("quiz","quiz",2,[
-["In welchem Film bleibt ein Junge namens Kevin an Weihnachten allein zu Hause?","Kevin – Allein zu Haus",["Kevin – Allein zu Haus","Der Grinch","Elf","Die Eiskönigin"]],
-["Welche Band singt den Song Dancing Queen?","ABBA",["ABBA","Queen","Coldplay","The Beatles"]],
-["Was bedeutet ein DJ klassisch bei einer Party?","Discjockey",["Dance Joker","Discjockey","Digital Jumper","Dinner Judge"]],
-["Welches Spiel nutzt die Begriffe Creeper und Enderman?","Minecraft",["Minecraft","Tetris","FIFA","Mario Kart"]]
-]);
-
-add("quiz","quiz",3,[
-["Welches Land ist für Karaoke als Erfindung bekannt?","Japan",["Japan","Kanada","Italien","Brasilien"]],
-["Wie heißt der Cowboy aus Toy Story?","Woody",["Buzz","Woody","Rex","Andy"]],
-["Welcher Gegenstand ist bei einem klassischen Limbo-Wettbewerb entscheidend?","Stange",["Würfel","Stange","Schirm","Ball"]]
-]);
-
-add("challenge","challenge",1,[
-"Mach dein dramatischstes Siegergesicht.",
-"Imitiere einen Nachrichtensprecher, der über einen verlorenen Keks berichtet.",
-"Tanze zehn Sekunden wie ein Roboter.",
-"Erfinde einen neuen Gruppen-Gruß.",
-"Mach eine Werbestimme für eine Socke."
-]);
-
-add("challenge","challenge",2,[
-"Flirte mit einem Gegenstand wie in einem schlechten Film.",
-"Erfinde den schlechtesten Anmachspruch der Welt.",
-"Verkaufe einen Schuh als Luxusprodukt.",
-"Halte eine ernste Pressekonferenz über einen schlechten Haarschnitt.",
-"Stelle einen peinlichen Paparazzi-Moment nach.",
-"Sprich zehn Sekunden wie ein Bösewicht."
-]);
-
-add("challenge","challenge",3,[
-"Halte eine dramatische Trennungsrede an einen Stuhl.",
-"Erfinde eine Liebeserklärung an eine Kartoffel.",
-"Spiele einen eifersüchtigen Toaster.",
-"Führe eine fiktive Entschuldigung für deinen schlimmsten Tanz auf.",
-"Mach zehn Sekunden lang ein übertriebenes Laufsteg-Debüt.",
-"Erkläre eine Socke zur gefährlichsten Mode-Revolution."
-]);
-
-add("never","never",1,[
-"Ich hab noch nie eine Nachricht an die falsche Person geschickt.",
-"Ich hab noch nie so getan, als hätte ich einen Witz verstanden.",
-"Ich hab noch nie mein Handy gesucht, während ich es hielt.",
-"Ich hab noch nie absichtlich einen Anruf ignoriert.",
-"Ich hab noch nie mitten am Tag verschlafen."
-]);
-
-add("never","never",2,[
-"Ich hab noch nie einen Chat geöffnet und sofort wieder geschlossen.",
-"Ich hab noch nie beim Flirten einen komplett peinlichen Satz gesagt.",
-"Ich hab noch nie ein Geschenk viel zu spät gekauft.",
-"Ich hab noch nie heimlich ein Geschenk erraten.",
-"Ich hab noch nie eine Sprachnachricht mehrfach neu aufgenommen."
-]);
-
-add("never","never",3,[
-"Ich hab noch nie einen falschen Namen gesagt und so getan, als wäre nichts passiert.",
-"Ich hab noch nie vor Aufregung bei einem Treffen einen Satz vergessen.",
-"Ich hab noch nie vorgetäuscht, einen Song zu kennen.",
-"Ich hab noch nie eine peinliche Nachricht unmittelbar nach dem Senden bereut.",
-"Ich hab noch nie einen völlig unnötigen Streit angefangen."
-]);
-
-add("cards","duel",1,[
-"Wer von den zwei Duellanten würde länger ohne Handy durchhalten?",
-"Wer von beiden würde eine bessere Karaoke-Show abliefern?",
-"Wer von beiden würde eher eine Runde Monopoly gewinnen?"
-]);
-
-add("cards","duel",2,[
-"Duell: Beide spielen einen schlechten Zauberer. Wer überzeugt?",
-"Duell: Beide improvisieren eine Werbung für eine Socke. Wer gewinnt?",
-"Duell: Beide erfinden eine absurde Geschichte über einen verschwundenen Keks. Wer gewinnt?"
-]);
-
-add("cards","duel",3,[
-"Wer von beiden könnte die dramatischere Liebeserklärung an einen Döner halten?",
-"Wer von beiden würde eine absurde Pressekonferenz überzeugender meistern?",
-"Wer von beiden wäre der größere Realityshow-Star?"
-]);
-
-add("cards","challenge",1,[
-"Überraschungskarte: Alle zeigen gleichzeitig ihre beste Siegespose.",
-"Blitzkarte: Erfindet in zehn Sekunden einen Schlachtruf."
-]);
-
-add("cards","challenge",2,[
-"Chaoskarte: Jeder erfindet einen neuen Namen für eine Kartoffel.",
-"Showtime: Alle imitieren für fünf Sekunden einen defekten Roboter."
-]);
-
-add("cards","challenge",3,[
-"Finale Karte: Jeder macht eine übertriebene Preisverleihungsrede an einen Gegenstand.",
-"Chaoskarte: Alle spielen gleichzeitig einen dramatischen Filmtrailer."
-]);
-
-const words="Kino|Flughafen|Pizza|Feuerwerk|Schneemann|Karaoke|Döner|Zirkus|Fahrstuhl|Strand|Museum|Supermarkt|Achterbahn|Campingplatz|Bowling|Pinguin|Waschmaschine|Kaktus|Roller|Hamburger|Rakete|Badeente|Disco|Kopfhörer|Koffer|Zauberer|Kaugummi|Fußball|Taschenlampe|Schokolade|Tischtennis|Mikrofon|Zahnbürste|Wasserfall|Popcorn|Wohnwagen|Eisbär|Regenschirm|Einkaufswagen|Spaghetti|Kamera|Schlüssel|Riesenrad|Toaster|Konfetti".split("|");
-
-const now=()=>Date.now()+offset;
-const R=(s="")=>ref(db,"cc3Rooms/"+code+(s?"/"+s:""));
-const H=serial=>ref(db,"cc3Secret/"+code+"/"+serial);
-const A=serial=>ref(db,"cc3Answers/"+code+"/"+serial);
-const isHost=()=>room?.host===uid;
-const ids=s=>Object.keys(s.roster||{});
-const name=id=>room?.members?.[id]?.name||"Spieler";
-const rand=a=>a[Math.floor(Math.random()*a.length)];
-const err=e=>$("err").textContent=e?.message||String(e);
-const clear=()=>$("err").textContent="";
-
-function el(tag,t,parent,cls=""){
-const e=document.createElement(tag);
-e.textContent=t??"";
-if(cls)e.className=cls;
-parent.append(e);
-return e;
+function el(p,t,v="",cl=""){
+let e=document.createElement(t)
+e.textContent=v
+e.className=cl
+p.append(e)
+return e
 }
 
-function btn(t,fn,parent,cls=""){
-const e=el("button",t,parent,cls);
-e.onclick=fn;
-return e;
+const btn=(p,t,f,cl)=>{
+let b=el(p,"button",t,cl)
+b.onclick=f
+return b
 }
 
-function sel(label,key,options,parent){
-el("label",label,parent);
-const e=el("select","",parent);
-for(const [v,t] of options){
-el("option",t,e).value=v;
-}
-e.value=String(cfg[key]);
-e.onchange=()=>cfg[key]=Number(e.value);
+function fail(e){
+$("err").textContent=e.message||String(e)
 }
 
-function showRoom(c){
-code=c;
-localStorage.cc3Room=c;
-$("login").hidden=true;
-$("status").hidden=true;
-unsub?.();
-
-unsub=onValue(R(),snap=>{
-room=snap.val();
-
-if(!room){
-leave();
-return;
-}
-
-syncRole();
-render();
-},err);
-}
-
-async function enter(create){
-if(busy)return;
-busy=true;
-clear();
-
+async function run(f){
+if(busy)return
+busy=true
+fail("")
 try{
-const n=$("name").value.trim();
-if(!n)throw Error("Bitte gib einen Namen ein.");
-
-if(create){
-let made=false;
-
-for(let i=0;i<8;i++){
-code=String(100000+Math.floor(Math.random()*900000));
-
-if((await get(R())).exists())continue;
-
-await set(R(),{
-host:uid,
-members:{[uid]:{name:n}},
-state:{phase:"lobby",serial:0,round:0}
-});
-
-made=true;
-break;
-}
-
-if(!made)throw Error("Kein freier Code gefunden.");
-
-}else{
-code=$("code").value.trim();
-
-if(!/^\d{6}$/.test(code)){
-throw Error("Bitte sechs Ziffern eingeben.");
-}
-
-const r=(await get(R())).val();
-if(!r)throw Error("Raum nicht gefunden.");
-
-if(!r.members?.[uid]){
-if(r.state.phase!=="lobby"){
-throw Error("Partie läuft bereits.");
-}
-
-if(Object.keys(r.members||{}).length>=12){
-throw Error("Raum voll.");
-}
-
-await set(R("members/"+uid),{name:n});
-}
-}
-
-showRoom(code);
-
+await f()
 }catch(e){
-err(e);
+fail(e)
 }finally{
-busy=false;
+busy=false
 }
 }
 
-function leave(){
-unsub?.();
-roleUnsub?.();
+/* AUDIO */
 
-unsub=null;
-roleUnsub=null;
-roleKey="";
-room=null;
-role="";
+let muted=localStorage.ccMute==="1"
 
-localStorage.removeItem("cc3Room");
+function soundUI(){
+$("mute").textContent=muted?
+"🔇 Ton einschalten":
+"🔊 Alles stummschalten"
 
-$("screen").replaceChildren();
-$("login").hidden=false;
+if(master)master.gain.value=muted?0:1
+
+localStorage.ccMute=+muted
 }
 
-$("create").onclick=()=>enter(true);
-$("join").onclick=()=>enter(false);
+for(let id of ["music","fx"]){
+let x=$(id)
+x.value=localStorage[id]??x.value
+x.oninput=()=>localStorage[id]=x.value
+}
+
+$("mute").onclick=()=>{
+muted=!muted
+soundUI()
+}
+
+soundUI()
+
+for(let id of ["music","fx"]){
+let slider=$(id)
+
+let b=btn(slider.parentElement,"",()=>{
+if(+slider.value){
+localStorage[id+"Old"]=slider.value
+slider.value=0
+}else{
+slider.value=localStorage[id+"Old"]||30
+}
+slider.oninput()
+})
+
+slider.after(b)
+
+slider.oninput=()=>{
+localStorage[id]=slider.value
+b.textContent=(id==="music"?"Musik":"Effekte")+
+(+slider.value?" aus":" an")
+}
+
+slider.oninput()
+}
+
+function tone(h,d=.09,id="fx"){
+if(!audio||muted||+$(id).value===0)return
+
+let o=audio.createOscillator()
+let v=audio.createGain()
+let t=audio.currentTime
+
+o.frequency.value=h
+o.type=id==="fx"?"sine":"triangle"
+
+v.gain.setValueAtTime($(id).value/700,t)
+v.gain.exponentialRampToValueAtTime(.00001,t+d)
+
+o.connect(v).connect(master)
+o.start()
+o.stop(t+d)
+}
+
+document.addEventListener("click",e=>{
+if(!audio){
+audio=new AudioContext()
+master=audio.createGain()
+master.connect(audio.destination)
+soundUI()
+}
+
+audio.resume()
+
+if(e.target.closest("button"))tone(520)
+},true)
+
+setInterval(()=>{
+if(!r||document.hidden)return
+
+let m=local?7:r.state.m??cfg.m
+let a=[196,220,165,247,185,131,147,262][m]
+
+tone(a*[1,1.5,2,1.25,1.5,1.125,1.25,1.5][beat++%8],.53,"music")
+
+if(beat%4===1)tone(a/2,.8,"music")
+},370)
+
+/* FIREBASE */
 
 onValue(
 ref(db,".info/serverTimeOffset"),
-s=>offset=s.val()||0
-);
+x=>offset=x.val()||0
+)
+
+function watch(){
+localStorage.cc4=c
+$("login").hidden=true
+
+off=onValue(R(),x=>{
+r=x.val()
+
+if(!r||!r.members?.[me])return exit()
+
+if(!local)draw()
+},fail)
+}
+
+function exit(){
+off?.()
+r=null
+local=false
+delete localStorage.cc4
+g.replaceChildren()
+$("login").hidden=false
+}
+
+async function enter(make){
+let n=$("nick").value.trim()
+
+if(!n)throw Error("Name fehlt")
+
+if(make){
+
+c=String(100000+Math.floor(Math.random()*900000))
+
+await set(R(),{
+host:me,
+members:{[me]:{name:n}},
+state:{
+phase:"lobby",
+serial:0,
+round:0
+}
+})
+
+}else{
+
+c=$("code").value.trim()
+
+if(!/^\d{6}$/.test(c)){
+throw Error("Sechs Ziffern eingeben")
+}
+
+let a=(await get(R())).val()
+
+if(!a)throw Error("Raum fehlt")
+
+if(!a.members[me]){
+
+if(a.state.phase!=="lobby"||
+keys(a.members).length>=12){
+throw Error("Partie läuft oder Raum voll")
+}
+
+if(Object.values(a.members).some(x=>x.name===n)){
+throw Error("Name vergeben")
+}
+
+await set(R("/members/"+me),{name:n})
+}
+}
+
+watch()
+}
+
+$("create").onclick=()=>run(()=>enter(true))
+$("join").onclick=()=>run(()=>enter(false))
 
 async function boot(){
-try{
-uid=(await signInAnonymously(auth)).user.uid;
 
-$("status").hidden=true;
-$("login").hidden=false;
+me=(await signInAnonymously(getAuth(app))).user.uid
 
-const c=localStorage.cc3Room;
+g.replaceChildren()
+$("login").hidden=false
+c=localStorage.cc4
 
 if(c){
-code=c;
-
 try{
-const r=(await get(R())).val();
-if(r?.members?.[uid])showRoom(c);
+if((await get(R())).val()?.members?.[me])watch()
 }catch{
-localStorage.removeItem("cc3Room");
+delete localStorage.cc4
 }
-}
-}catch(e){
-$("status").textContent="Verbindung fehlgeschlagen.";
-err(e);
 }
 }
 
-boot();
+boot().catch(fail)
 
-function syncRole(){
-const serial=room.state.roleSerial;
-const key=serial?String(serial):"";
+/* FRAGEN */
 
-if(key===roleKey)return;
+const split=x=>x.split("|")
 
-roleUnsub?.();
-roleUnsub=null;
-roleKey=key;
-role="";
+const texts=[
 
-if(key){
-roleUnsub=onValue(
-ref(db,"cc3Roles/"+code+"/"+key+"/"+uid),
-s=>{
-role=s.val()||"";
-render();
-},err
-);
-}
-}
+[
+"beim Karaoke den Text erfinden|um Mitternacht schlafen|die eigene Überraschung verraten",
 
-async function submit(v){
-if(pending||!room||room.state.phase!=="input")return;
+"ein Date doppelt buchen|eine Story nur für eine Person posten|einen Korb als Kompliment verstehen",
 
-const s=room.state;
+"nach einem Date schon Hochzeitsorte googeln|dem Ex einen Song widmen|auf einer Hochzeit den DJ anflirten",
 
-if(
-room.done?.[s.serial]?.[uid]||
-!s.roster?.[uid]||
-now()>s.deadline
-)return;
+"mit dem Ex des besten Freundes flirten|zwei Leuten denselben Anmachspruch schicken|jemanden aus der Runde küssen und es morgen bereuen|einen Crush mit einem angeblich zufälligen Treffen überraschen|nach einem Korb behaupten, es war eine Wette|die eigene Situationship hier verleugnen"
+],
 
-pending=true;
-clear();
+[
+"eine Ausrede erfunden|eine Nachricht falsch verschickt|einen Geburtstag vergessen",
 
-try{
-await update(ref(db),{
-["cc3Answers/"+code+"/"+s.serial+"/"+uid]:v,
-["cc3Rooms/"+code+"/done/"+s.serial+"/"+uid]:true
-});
-}catch(e){
-err(e);
-}finally{
-pending=false;
-}
-}
+"ein Date vorzeitig beendet|eine Nachricht absichtlich ungelesen gelassen|für einen Crush einen Umweg gemacht",
 
-function selectQuestion(s){
-let pool=bank.filter(q=>
-q.level<=s.config.level&&(
-s.config.mode==="mix"||
-q.mode===s.config.mode||
-(s.config.mode==="party"&&q.mode==="vote")
+"aus Eifersucht eine Story gepostet|einen Korb verschwiegen|einen Ex vermisst",
+
+"mit jemandem hier geflirtet|zwei Dates am selben Tag gehabt|einem Ex geschrieben und es sofort bereut|einen Kuss mit jemandem hier in Gedanken durchgespielt|einen Freund mit einem Date angelogen"
+],
+
+[
+"Was war dein peinlichster Versprecher?|Welcher Song ist dein heimlicher Favorit?",
+
+"Was war deine mieseste Ausrede?|Was ist dein seltsamster Flirtversuch?",
+
+"Welche Nachricht hättest du gern zurückgeholt?|Was war dein schlimmstes Date?",
+
+"Wann hast du zuletzt jemanden eifersüchtig machen wollen?|Welchen Flirt würdest du rückgängig machen?|Bei welchem Crush hast du dir selbst etwas vorgemacht?"
+],
+
+[
+"Erfinde einen Toast für die Runde.|Mach eine Siegerpose.",
+
+"Spiele einen peinlichen ersten Anruf nach.|Mach ein ehrliches Kompliment.",
+
+"Spiele eine misslungene Liebeserklärung.|Improvisiere eine Dating-Profilbeschreibung.",
+
+"Inszeniere eine dramatische Sprachnachricht an einen fiktiven Ex.|Spiele beide Seiten eines maximal peinlichen Dates.|Halte eine Rede über deine größte eigene Red Flag."
+]
+
+]
+
+const flags=[
+"de fr it jp us ca es br gb au nl se",
+"ar mx gr tr pl kr in za pt no dk fi",
+"kz uy is ie ci ro td hu bg lt lv ee",
+"bt pw sz bz vu km ki tv dm lc sc tl"
+].map(x=>x.split(" "))
+
+const country=new Intl.DisplayNames(["de"],{
+type:"region"
+})
+
+const words=split(
+"Kino|Flughafen|Pizza|Feuerwerk|Schneemann|Karaoke|Döner|Zirkus|Fahrstuhl|Strand|Museum|Supermarkt|Achterbahn|Campingplatz|Bowling|Pinguin|Waschmaschine|Kaktus|Roller|Hamburger|Rakete|Badeente|Disco|Kopfhörer|Koffer|Zauberer|Kaugummi|Fußball|Taschenlampe|Schokolade|Tischtennis|Mikrofon|Zahnbürste|Wasserfall|Popcorn|Wohnwagen|Eisbär|Regenschirm|Einkaufswagen|Spaghetti|Kamera|Schlüssel|Riesenrad|Toaster|Konfetti"
 )
-);
 
-if(s.config.mode==="imposter")pool=[];
+function fresh(s,a){
+let old=s.used||[]
+let pool=a.filter(x=>!old.includes(x))
 
-if(
-s.config.mode==="imposter"||
-(s.config.mode==="mix"&&ids(s).length>=3&&Math.random()<.14)
-){
-return {
-kind:"imposter",
-text:"Wer ist der Imposter?"
-};
+if(!pool.length){
+pool=a.filter(x=>x!==old.at(-1))
+old=[]
 }
 
-if(!pool.length)throw Error("Keine Fragen verfügbar.");
-
-const used=Object.values(s.used||{});
-let fresh=pool.filter(q=>!used.includes(q.id));
-
-if(!fresh.length){
-s.used=[];
-fresh=pool;
+let v=pick(pool.length?pool:a)
+s.used=[...old,v]
+return v
 }
 
-const q={...rand(fresh)};
-s.used=[...Object.values(s.used||{}),q.id];
-
-if(s.config.mode==="party")q.party=true;
-
-return q;
+function question(s,k){
+return fresh(s,split(texts[k][s.l-1]))
 }
 
-async function startRound(initial=false){
-const old=room.state;
+const put=s=>set(R("/state"),s)
 
-const s=initial?{
-config:{...cfg},
+function input(s,step,list,sec,secret={}){
+
+let serial=s.serial+1
+
+return update(ref(db),{
+["cc3Rooms/"+c+"/state"]:{
+...s,
+phase:"input",
+serial,
+step,
+waiting:list,
+deadline:now()+sec*1000
+},
+["cc3Secret/"+c+"/"+serial]:{
+...secret,
+step
+}
+})
+}
+
+/* RUNDEN */
+
+async function next(s){
+
+if(s.round>=s.n){
+return put({...s,phase:"final"})
+}
+
+let {m,all,l,t}=s
+
+s={
+...s,
+round:s.round+1,
+rows:null,
+title:null,
+hints:null,
+flag:null,
+choices:null
+}
+
+/* WAHRHEIT ODER PFLICHT */
+
+if(m===4){
+
+s.who=pick(all.filter(i=>i!==s.who))
+
+return input(s,"choose",[s.who],86400)
+}
+
+/* IMPOSTER */
+
+if(m===5){
+
+let word=fresh(s,words)
+let spy=pick(all)
+let roles={}
+
+for(let i of all){
+roles[i]=i===spy?
+"Du bist der Imposter":
+"Dein Wort · "+word
+}
+
+s.role=s.serial+1
+
+await set(
+ref(db,"cc3Roles/"+c+"/"+s.role),
+roles
+)
+
+return input(s,"hint",all,86400,{spy,word})
+}
+
+/* BLACKJACK */
+
+if(m===6){
+
+let live=all.filter(i=>s.scores[i]>0)
+
+if(!live.length){
+return put({...s,phase:"final"})
+}
+
+return input({
+...s,
+bet:null,
+hands:null,
+dealer:null
+},"bet",live,t)
+}
+
+let answer=""
+
+/* SCHÄTZDUELL UND FLAGGEN */
+
+if(m===1){
+
+if(s.round%2){
+
+let a=flags[l-1]
+let f=fresh(s,a)
+
+s.flag=f
+answer=country.of(f.toUpperCase())
+
+let options=new Set([answer])
+
+while(options.size<4){
+options.add(country.of(pick(a).toUpperCase()))
+}
+
+s.choices=[...options].sort(()=>Math.random()-.5)
+
+s.q="Zu welchem Land gehört diese Flagge?"
+
+}else{
+
+let x=2+Math.floor(Math.random()*8*l)
+let y=3+Math.floor(Math.random()*7*l)
+
+let puzzles=[
+[
+"Wie viele Sekunden dauern "+x+" Songs à "+y+" Minuten?",
+x*y*60
+],
+[
+"Wie viele Minuten bleiben von 23:"+
+String(y).padStart(2,"0")+
+" bis 0:"+String(x).padStart(2,"0")+" Uhr?",
+60-y+x
+],
+[
+"Wie oft klirren die Gläser, wenn "+x+
+" Leute einmal mit jedem anstoßen?",
+x*(x-1)/2
+],
+[
+"Wie viele Stücke bleiben, wenn "+x+
+" Pizzen mit je 8 Stücken geteilt und "+
+y%16+" Stücke gegessen werden?",
+8*x-y%16
+]
+]
+
+let p=pick(puzzles.slice(0,l))
+
+s.q=p[0]
+answer=p[1]
+}
+
+}else if(m===2){
+
+s.q="Ich hab noch nie "+question(s,1)+"."
+
+}else{
+
+s.q="Wer würde eher "+question(s,0)+"?"
+
+}
+
+return input(s,"ask",all,t,{answer})
+}
+
+function begin(){
+
+let all=keys(r.members)
+let m=cfg.m
+
+if(m===7)return finger()
+
+if(all.length<(m===5?3:2)){
+throw Error(
+m===5?
+"Mindestens drei Spieler":
+"Mindestens zwei Spieler"
+)
+}
+
+return next({
+...cfg,
+n:m===5?1:cfg.n,
+serial:r.state.serial,
+round:0,
+all,
 roster:Object.fromEntries(
-Object.keys(room.members).map(id=>[id,true])
+all.map(i=>[i,true])
 ),
 scores:Object.fromEntries(
-Object.keys(room.members).map(id=>[id,0])
-),
-round:0,
-serial:old.serial,
-used:[]
-}:{...old};
-
-if(ids(s).length<2){
-throw Error("Mindestens zwei Spieler nötig.");
+all.map(i=>[i,m===6?cfg.chips:0])
+)
+})
 }
 
-if(s.config.mode==="imposter"&&ids(s).length<3){
-throw Error("Für Imposter brauchst du mindestens drei Spieler.");
-}
+async function send(v){
 
-const q=selectQuestion(s);
-const serial=s.serial+1;
+let s=r.state
 
-const secret={kind:q.kind};
+if(
+sending||
+s.phase!=="input"||
+!s.waiting.includes(me)||
+r.done?.[s.serial]?.[me]
+)return
 
-if(q.answer!==undefined){
-secret.answer=q.answer;
-}
-
-delete q.answer;
-delete q.id;
-delete q.level;
-delete q.mode;
-
-const writes={};
-let step="normal";
-let roleSerial=0;
-
-if(q.kind==="imposter"){
-step="clue";
-roleSerial=serial;
-
-secret.word=rand(words);
-secret.imposter=rand(ids(s));
-
-const roles={};
-
-for(const id of ids(s)){
-roles[id]=id===secret.imposter?
-"IMPOSTER – du kennst das Wort nicht.":
-"Dein geheimes Wort: "+secret.word;
-}
-
-writes["cc3Roles/"+code+"/"+serial]=roles;
-}
-
-if(q.kind==="duel"){
-const a=ids(s);
-const first=rand(a);
-const second=rand(a.filter(id=>id!==first));
-
-q.candidates=[first,second];
-}
-
-const next={
-phase:"input",
-step,
-serial,
-round:s.round+1,
-roleSerial,
-config:s.config,
-roster:s.roster,
-scores:s.scores,
-used:s.used||[],
-question:q,
-deadline:now()+s.config.seconds*1000
-};
-
-writes["cc3Rooms/"+code+"/state"]=next;
-writes["cc3Secret/"+code+"/"+serial]=secret;
-
-await update(ref(db),writes);
-}
-
-async function startVote(s){
-const secret=(await get(H(s.serial))).val();
-const serial=s.serial+1;
-
-await update(ref(db),{
-["cc3Secret/"+code+"/"+serial]:secret,
-["cc3Rooms/"+code+"/state"]:{
-...s,
-serial,
-step:"suspect",
-phase:"input",
-question:{
-kind:"imposter",
-text:"Wer ist der Imposter?"
-},
-clues:s.result.rows||[],
-result:null,
-deadline:now()+s.config.seconds*1000
-}
-});
-}
-
-async function grade(s){
-const secret=(await get(H(s.serial))).val();
-const a=(await get(A(s.serial))).val()||{};
-
-const roster=ids(s);
-const scores={...s.scores};
-
-for(const id of roster){
-scores[id]??=0;
-}
-
-const values=roster
-.map(id=>[id,a[id]])
-.filter(([,v])=>v!==undefined&&v!=="__skip");
-
-let headline="";
-let rows=[];
-let winner="";
-let green=false;
-
-const q=s.question;
-
-if(s.step==="clue"){
-
-headline="Wer blufft?";
-
-rows=roster.map(id=>({
-name:name(id),
-value:a[id]&&a[id]!=="__skip"?
-String(a[id]):
-"Kein Hinweis"
-}));
-
-}else if(
-s.step==="suspect"||
-q.kind==="vote"||
-q.kind==="duel"
-){
-
-const targets=q.candidates?
-Object.values(q.candidates):
-roster;
-
-const counts=Object.fromEntries(
-targets.map(id=>[id,0])
-);
-
-for(const [,v] of values){
-if(Object.hasOwn(counts,v))counts[v]++;
-}
-
-const max=Math.max(0,...Object.values(counts));
-
-const winners=max?
-targets.filter(id=>counts[id]===max):
-[];
-
-rows=targets.sort((x,y)=>counts[y]-counts[x]).map(id=>({
-name:name(id),
-value:counts[id]+" Stimmen",
-count:counts[id]
-}));
-
-if(s.step==="suspect"){
-
-headline=name(secret.imposter)+" war der Imposter!";
-green=true;
-winner="Wort: "+secret.word;
-
-if(winners.length===1&&winners[0]===secret.imposter){
-
-for(const [id,v] of values){
-if(v===secret.imposter&&id!==secret.imposter){
-scores[id]+=3;
-}
-}
-
-}else{
-scores[secret.imposter]+=3;
-}
-
-}else{
-
-headline=winners.length?
-winners.map(name).join(" & "):
-"Keine Stimmen";
-
-for(const id of targets){
-scores[id]+=counts[id];
-}
-
-if(q.party&&winners.length){
-winner="Freiwillig: Siegerpose oder ein Schluck Wasser.";
-}
-}
-
-}else if(q.kind==="estimate"){
-
-headline=String(secret.answer);
-green=true;
-
-const nums=values.filter(([,v])=>
-typeof v==="number"&&Number.isFinite(v)
-);
-
-const best=Math.min(
-...nums.map(([,v])=>Math.abs(v-secret.answer))
-);
-
-winner=nums
-.filter(([,v])=>Math.abs(v-secret.answer)===best)
-.map(([id,v])=>{
-scores[id]+=v===secret.answer?3:2;
-return name(id);
-}).join(" & ");
-
-rows=roster.map(id=>({
-name:name(id),
-value:typeof a[id]==="number"?
-String(a[id]):
-"Keine Antwort"
-}));
-
-}else if(q.kind==="quiz"){
-
-headline=String(secret.answer);
-green=true;
-
-for(const [id,v] of values){
-if(v===secret.answer)scores[id]+=2;
-}
-
-rows=roster.map(id=>({
-name:name(id),
-value:a[id]===undefined||a[id]==="__skip"?
-"Keine Antwort":
-String(a[id])
-}));
-
-}else if(q.kind==="never"){
-
-let yes=values.filter(([,v])=>v==="yes").length;
-let no=values.filter(([,v])=>v==="no").length;
-
-headline=yes+" × Schon gemacht";
-
-rows=[
-{name:"Noch nie",value:String(no)},
-{name:"Übersprungen",value:String(roster.length-yes-no)}
-];
-
-}else{
-
-const done=values.filter(([,v])=>v==="done");
-
-for(const [id] of done){
-scores[id]+=2;
-}
-
-headline=done.length+" × Geschafft!";
-
-rows=roster.map(id=>({
-name:name(id),
-value:a[id]==="done"?"+2 Punkte":"Übersprungen"
-}));
-}
-
-await set(R("state"),{
-...s,
-scores,
-phase:"result",
-result:{headline,green,winner,rows},
-deadline:now()+(s.step==="clue"?12000:9000)
-});
-}
-
-async function action(fn){
-if(busy)return;
-
-busy=true;
-clear();
+sending=true
 
 try{
-await fn();
+
+await update(ref(db),{
+["cc3Answers/"+c+"/"+s.serial+"/"+me]:v,
+["cc3Rooms/"+c+"/done/"+s.serial+"/"+me]:true
+})
+
 }catch(e){
-err(e);
+
+fail(e)
+
 }finally{
-busy=false;
+
+sending=false
+
 }
 }
 
-function tick(){
-const s=room?.state;
+function result(s,title,rows=[]){
 
-if(!s)return;
+return put({
+...s,
+phase:"result",
+title,
+rows,
+deadline:now()+10000
+})
+}
 
-const seconds=Math.max(
+/* BLACKJACK-SPIELLOGIK */
+
+const value=h=>{
+
+let v=0
+let a=0
+
+for(let x of h){
+
+let n=x%13+1
+
+v+=Math.min(n,10)
+
+if(n===1)a++
+}
+
+return a&&v<=11?v+10:v
+
+}
+
+const natural=h=>h.length===2&&value(h)===21
+
+function blackjack(s,a,z){
+
+let deck=z.deck
+let live=s.waiting
+
+if(s.step==="bet"){
+
+deck=Array.from({length:312},(_,i)=>i%52)
+
+for(let j=311;j>0;j--){
+
+let k=Math.floor(Math.random()*(j+1))
+
+;[deck[k],deck[j]]=[deck[j],deck[k]]
+
+}
+
+s.bet={}
+s.hands={}
+s.dealer=[deck.pop()]
+z.hole=deck.pop()
+
+live=live.filter(i=>
+Number.isSafeInteger(a[i])&&
+a[i]>0&&
+a[i]<=s.scores[i]
+)
+
+if(!live.length){
+return result({
+...s,
+dealer:null,
+hands:null
+},"Keine Einsätze")
+}
+
+for(let i of live){
+
+s.bet[i]=a[i]
+s.hands[i]=[deck.pop(),deck.pop()]
+
+}
+
+}else{
+
+for(let i of live){
+if(a[i]==="hit")s.hands[i].push(deck.pop())
+}
+
+live=live.filter(i=>a[i]==="hit")
+
+}
+
+let d=[s.dealer[0],z.hole]
+
+live=live.filter(i=>value(s.hands[i])<21)
+
+if(live.length&&!natural(d)){
+return input(s,"play",live,s.t,{
+deck,
+hole:z.hole
+})
+}
+
+while(value(d)<17){
+d.push(deck.pop())
+}
+
+s.dealer=d
+
+let loss=0
+let losers=[]
+let rows=[]
+
+for(let i of keys(s.bet)){
+
+let h=s.hands[i]
+let x=value(h)
+let y=value(d)
+let b=s.bet[i]
+
+let delta=
+x>21?-b:
+natural(d)?(natural(h)?0:-b):
+natural(h)?Math.floor(b*1.5):
+y>21||x>y?b:
+x===y?0:-b
+
+s.scores[i]+=delta
+
+rows.push(
+N(i)+" · "+(delta>0?"+":"")+delta+" Chips"
+)
+
+if(delta<loss){
+
+loss=delta
+losers=[i]
+
+}else if(delta===loss&&loss<0){
+
+losers.push(i)
+
+}
+}
+
+if(loss<0){
+
+rows.push(
+losers.map(N).join(" & ")+
+" · freiwillig einen Toast ausbringen"
+)
+
+}
+
+return result(s,"Dealer · "+value(d),rows)
+
+}
+
+/* AUSWERTUNG */
+
+async function grade(old){
+
+let s=structuredClone(old)
+
+let {
+step,m,all,scores,who,serial
+}=s
+
+let a=(
+await get(ref(db,"cc3Answers/"+c+"/"+serial))
+).val()||{}
+
+let z=(
+await get(ref(db,"cc3Secret/"+c+"/"+serial))
+).val()
+
+if(m===6)return blackjack(s,a,z)
+
+if(m===4){
+
+if(
+step==="choose"&&
+["T","D"].includes(a[who])
+){
+
+s.q=(
+a[who]==="T"?
+"Wahrheit · ":
+"Pflicht · "
+)+question(s,a[who]==="T"?2:3)
+
+return input(s,"task",[who],86400)
+}
+
+if(step==="task"&&a[who]==="ok"){
+scores[who]+=2
+}
+
+return next(s)
+}
+
+if(step==="hint"){
+
+s.hints=all.map(i=>
+N(i)+" · "+
+(a[i]&&a[i]!=="-"?a[i]:"–")
+)
+
+return input(s,"spy",all,86400,z)
+}
+
+let rows=all.map(i=>
+N(i)+" · "+
+(a[i]===undefined||a[i]==="-"?"–":a[i])
+)
+
+if(m===1){
+
+let best=Math.min(
+...all.map(i=>
+typeof a[i]==="number"?
+Math.abs(a[i]-z.answer):
+Infinity
+)
+)
+
+let winners=[]
+
+for(let i of all){
+
+if(
+a[i]===z.answer||
+(
+!s.flag&&
+typeof a[i]==="number"&&
+Math.abs(a[i]-z.answer)===best
+)
+){
+
+scores[i]+=a[i]===z.answer?3:2
+
+winners.push(N(i))
+}
+}
+
+if(winners.length){
+rows.unshift("🏆 "+winners.join(" & "))
+}
+
+return result(s,String(z.answer),rows)
+}
+
+if(m===2){
+
+let count=v=>all.filter(i=>a[i]===v).length
+
+return result(
+s,
+count("ja")+" × Schon gemacht",
+[
+"Noch nie · "+count("nein"),
+"Enthalten · "+
+(all.length-count("ja")-count("nein"))
+]
+)
+}
+
+let votes=all.map(i=>
+all.filter(j=>a[j]===i).length
+)
+
+let max=Math.max(...votes)
+
+let win=all.filter((i,j)=>
+max&&votes[j]===max
+)
+
+rows=all.map((i,j)=>
+N(i)+" · "+votes[j]+" Stimmen"
+)
+
+if(m===5){
+
+if(win.length===1&&win[0]===z.spy){
+
+for(let i of all){
+if(a[i]===z.spy)scores[i]+=3
+}
+
+}else{
+
+scores[z.spy]+=3
+
+}
+
+return result(
+s,
+N(z.spy)+" war der Imposter",
+["Wort · "+z.word,...rows]
+)
+
+}
+
+all.forEach((i,j)=>scores[i]+=votes[j])
+
+if(m===3&&max){
+
+rows.push(
+"Freiwillig · "+
+pick([
+"Erfinde einen Toast",
+"Verteile zwei Komplimente",
+"Erzähl deine lustigste Dating-Panne",
+"Zeig deine Siegerpose"
+])
+)
+
+}
+
+return result(
+s,
+win.map(N).join(" & ")||"Keine Stimmen",
+rows
+)
+
+}
+
+/* ZURÜCK IN DIE LOBBY */
+
+function lobby(){
+
+return put({
+phase:"lobby",
+round:0,
+serial:r.state.serial+1
+})
+
+}
+
+/* COUNTDOWN */
+
+setInterval(()=>{
+
+let d=Math.max(
 0,
-Math.ceil((s.deadline-now())/1000)
-);
+Math.floor(
+(Date.parse("2027-01-01T00:00:00+01:00")-now())/1000
+)
+)
+
+$("clock").textContent=d?
+Math.floor(d/86400)+" Tage · "+
+new Date(d*1000).toISOString().slice(11,19):
+"Frohes neues Jahr!"
+
+if(!r||local)return
+
+let s=r.state
+
+let left=Math.ceil(
+(s.deadline-now())/1000
+)
 
 if($("time")){
-$("time").textContent=seconds+" s";
+$("time").textContent=Math.max(0,left)+" s"
 }
 
-if($("fill")){
-$("fill").style.width=Math.min(
-100,
-100*seconds/(
-s.phase==="input"?
-s.config.seconds:
-s.step==="clue"?12:9
-)
-)+"%";
-}
-
-if(!isHost()||busy)return;
+if(!host()||busy)return
 
 if(
 s.phase==="input"&&(
-now()>=s.deadline||
-ids(s).every(id=>room.done?.[s.serial]?.[id])
+left<=0||
+s.waiting.every(i=>r.done?.[s.serial]?.[i])
 )
 ){
 
-action(()=>set(R("state"),{
-...s,
-phase:"grading"
-}));
+run(()=>put({...s,phase:"grading"}))
 
 }else if(s.phase==="grading"){
 
-action(()=>grade(s));
+run(()=>grade(s))
 
-}else if(s.phase==="result"&&now()>=s.deadline){
+}else if(s.phase==="result"&&left<=0){
 
-action(()=>
-s.step==="clue"?
-startVote(s):
-s.round>=s.config.total?
-set(R("state"),{
-...s,
-phase:"final"
-}):
-startRound()
-);
+run(()=>next(s))
 
 }
-}
 
-setInterval(tick,350);
+},300)
 
-function timer(parent){
-el("div","",parent,"time").id="time";
-const p=el("div","",parent,"progress");
-el("div","",p).id="fill";
-}
+/* SPIELMODUS-AUSWAHL */
 
-function rankings(s,parent){
-return Object.entries(room.members||{}).sort(
-(a,b)=>(s.scores?.[b[0]]||0)-(s.scores?.[a[0]]||0)
-);
-}
+function settings(p){
 
-function row(parent,n,v){
-const d=el("div","",parent,"row");
-el("span",n,d);
-el("strong",v,d);
-}
+let box=el(p,"div","","grid")
 
-function leaderboard(s,parent){
-el("h3","Rangliste",parent);
+modes.forEach((v,i)=>{
 
-for(const [id,m] of rankings(s,parent)){
-row(parent,m.name,(s.scores?.[id]||0)+" P.");
-}
-}
-
-function render(){
-if(!room)return;
-
-const s=room.state;
-const g=$("screen");
-
-const refocus=
-document.activeElement?.id==="guess"&&
-draftSerial===s.serial;
-
-if($("guess")&&draftSerial===s.serial){
-draft=$("guess").value;
-}
-
-if(draftSerial!==s.serial){
-draft="";
-draftSerial=s.serial;
-}
-
-g.replaceChildren();
-
-const info=el("section","",g);
-
-el("small",isHost()?"SPIELLEITER":"MITSPIELER",info);
-el("div",code,info,"code");
-el("small",Object.keys(room.members||{}).length+" / 12 Spieler",info);
-
-if(s.phase==="lobby"){
-
-el("h2","Party-Lobby",info);
-
-for(const m of Object.values(room.members||{})){
-el("p","● "+m.name,info);
-}
-
-if(isHost()){
-
-const panel=el("section","",g);
-
-el("h2","Spielmodus",panel);
-
-const tiles=el("div","",panel,"tiles");
-
-for(const [id,title,color] of modes){
-
-const b=btn(
-title,
+let b=btn(
+box,
+v,
 ()=>{
-cfg.mode=id;
-render();
+cfg.m=i
+draw()
 },
-tiles,
-"tile"+(cfg.mode===id?" active":"")
-);
+cfg.m===i?"on":""
+)
 
-b.style.setProperty("--tile",color);
+b.style.background=[
+"#aa3065",
+"#166983",
+"#6244b0",
+"#137460",
+"#a34428",
+"#42478d",
+"#105b42",
+"#8a397e"
+][i]
+
+})
+
+function sel(k,v,list){
+
+el(p,"p",v)
+
+let e=el(p,"select")
+
+list.forEach(x=>
+el(e,"option",x[1]).value=x[0]
+)
+
+e.value=cfg[k]
+
+e.onchange=()=>cfg[k]=+e.value
+
 }
 
-sel("Intensität","level",[
-[1,"Locker"],
-[2,"Mutig"],
-[3,"Eskalation"]
-],panel);
+let m=cfg.m
 
-sel("Fragen pro Partie","total",[
-[15,"15 Fragen"],
-[30,"30 Fragen"],
-[45,"45 Fragen"]
-],panel);
+if(m===7){
+
+el(
+p,"p",
+"Ein Gerät · alle Finger auf dasselbe Display"
+)
+
+}else if(m===5){
+
+el(
+p,"p",
+"Mindestens 3 Personen · eine geheime Runde"
+)
+
+}else{
+
+if(m!==6){
 
 sel(
-"Antwortzeit",
-"seconds",
-[10,15,20,30,45,60,90].map(t=>[t,t+" Sekunden"]),
-panel
-);
-
-btn(
-"🚀 Partie starten",
-()=>action(()=>startRound(true)),
-panel,
-"primary"
-);
+"l",
+"Intensität",
+["Locker","Mutig","Eskalation","Endstufe"]
+.map((x,i)=>[i+1,x])
+)
 
 }else{
-el("p","Warte darauf, dass der Spielleiter startet …",info);
+
+el(
+p,"p",
+"Startchips pro Person · nur Spielgeld"
+)
+
+let e=el(p,"input")
+
+e.type="number"
+e.value=cfg.chips
+
+e.oninput=()=>cfg.chips=Math.min(
+1000000,
+Math.max(1,Math.floor(+e.value)||1)
+)
+
 }
 
-}else if(s.phase==="final"){
+sel(
+"n",
+m===6?"Hände":"Runden",
+[15,30,45].map(x=>[x,x])
+)
 
-const p=el("section","",g);
+if(m!==4){
 
-el("h2","🏆 Siegerpodest",p);
+sel(
+"t",
+"Zeit pro Entscheidung",
+[10,15,20,30,45,60,90]
+.map(x=>[x,x+" Sekunden"])
+)
 
-const ranked=rankings(s,p);
-const pod=el("div","",p,"podium");
-
-for(const pos of [1,0,2]){
-
-if(!ranked[pos])continue;
-
-const [id,m]=ranked[pos];
-const st=el("div","",pod,"stand");
-
-el("p",m.name+" · "+(s.scores?.[id]||0)+" P.",st);
-
-const b=el("div",String(pos+1),st,"block");
-
-b.style.height=[125,88,60][pos]+"px";
-b.style.background=["#ffd86b","#c4cbd7","#c38b63"][pos];
 }
-
-leaderboard(s,p);
-
-if(isHost()){
+}
 
 btn(
-"Neue Partie",
-()=>action(()=>set(R("state"),{
-phase:"lobby",
-serial:s.serial,
-round:0
-})),
 p,
-"primary"
-);
+"Spiel starten",
+()=>run(begin),
+"gold"
+)
 
-}else{
-el("p","Der Host kann eine neue Partie starten.",p);
+}
+
+/* FINGER CHOOSER */
+
+function finger(){
+
+local=true
+
+g.replaceChildren()
+
+let area=el(g,"div")
+area.id="pad"
+
+let map=new Map()
+let until=0
+let done=false
+
+let msg=el(
+area,"strong",
+"Mindestens zwei Finger auflegen"
+)
+
+function reset(){
+
+until=map.size>=2?
+Date.now()+3000:
+0
+
+}
+
+area.onpointerdown=e=>{
+
+if(done)return
+
+area.setPointerCapture(e.pointerId)
+
+let b=el(area,"div","","dot")
+
+b.style.color=
+"hsl("+map.size*137+" 95% 65%)"
+
+map.set(e.pointerId,b)
+
+move(e)
+reset()
+
+tone(400+map.size*70)
+
+}
+
+function move(e){
+
+let b=map.get(e.pointerId)
+let a=area.getBoundingClientRect()
+
+if(!b||done)return
+
+b.style.left=e.clientX-a.left+"px"
+b.style.top=e.clientY-a.top+"px"
+
+}
+
+area.onpointermove=move
+
+area.onpointerup=area.onpointercancel=e=>{
+
+if(!done){
+
+map.get(e.pointerId)?.remove()
+
+map.delete(e.pointerId)
+
+reset()
+
+}
+}
+
+let loop=setInterval(()=>{
+
+if(!area.isConnected||done){
+clearInterval(loop)
+return
+}
+
+msg.textContent=until?
+"Halten · "+Math.ceil((until-Date.now())/1000):
+"Mindestens zwei Finger auflegen"
+
+if(until&&Date.now()>=until){
+
+done=true
+
+let winner=pick([...map.values()])
+
+for(let b of map.values()){
+if(b!==winner)b.remove()
+}
+
+winner.style.scale="1.5"
+
+msg.textContent="Genau du!"
+
+tone(880,.5)
+
+}
+
+},60)
+
+btn(g,"Noch einmal",finger)
+
+btn(g,"Zur Lobby",()=>{
+local=false
+draw()
+})
+
+area.scrollIntoView()
+
+}
+
+/* BLACKJACK-TISCH */
+
+function table(p,s){
+
+p.className="felt"
+
+function hand(label,h){
+
+el(p,"small",label+" · "+value(h))
+
+let line=el(p,"div")
+
+for(let x of h){
+
+let card=el(
+line,
+"span",
+["A",2,3,4,5,6,7,8,9,10,"J","Q","K"][x%13]+
+"♠♥♦♣"[Math.floor(x/13)],
+"card"
+)
+
+if(x>=13&&x<39){
+card.style.color="#c11637"
+}
+
+}
+
+if(h===s.dealer&&h.length===1){
+el(line,"span","🂠","card")
+}
+
+}
+
+if(s.dealer){
+
+hand("Dealer",s.dealer)
+
+let arc=el(p,"div","","grid")
+
+p=arc
+
+for(let i of keys(s.hands)){
+
+let seat=el(arc,"div")
+p=seat
+
+seat.style.paddingTop=(
+20*Math.sin(
+Math.PI*keys(s.hands).indexOf(i)/
+Math.max(1,keys(s.hands).length-1)
+)
+)+"px"
+
+hand(
+N(i)+" · Einsatz "+s.bet[i],
+s.hands[i]
+)
+
 }
 
 }else{
 
-const p=el("section","",g);
+el(
+p,"h2",
+"Blackjack · "+s.scores[me]+" Chips"
+)
 
-el("small","FRAGE "+s.round+" / "+s.config.total,p);
-el("h2",s.question.text,p);
-
-if(s.phase==="input"){
-
-timer(p);
-
-const submitted=room.done?.[s.serial]||{};
-
-el("p",
-ids(s).filter(id=>submitted[id]).length+
-" / "+ids(s).length+" abgegeben",
-p,"muted"
-);
-
-if(s.roleSerial){
-el("p",role||"Rolle wird geladen …",p,"pill");
-}
-
-if(s.step==="suspect"){
-for(const r of Object.values(s.clues||{})){
-row(p,r.name,r.value);
 }
 }
 
-if(submitted[uid]){
+/* SPIELANSICHT */
 
-el("h3","✅ Abgegeben – warte auf die anderen.",p);
+function draw(){
 
-}else if(!s.roster?.[uid]){
+let s=r.state
+let {m,phase,step}=s
 
-el("p","Du kannst in der nächsten Partie mitspielen.",p);
+let prev=$("draft")
+let v=prev?.value
+let focus=prev&&document.activeElement===prev
+
+g.replaceChildren()
+
+let p=el(g,"section")
+
+el(
+p,"small",
+"Raum "+c+" · "+
+keys(r.members).length+"/12 · "+N(me)
+)
+
+let k=c+":"+s.serial+phase
+
+if(last!==k){
+
+tone(
+phase==="result"?
+850:
+260+(m||0)*45,
+.26
+)
+
+last=k
+
+}
+
+if(phase==="lobby"){
+
+el(p,"h2","Lobby · "+c)
+
+el(
+p,"p",
+keys(r.members).map(N).join(" · ")
+)
+
+if(host()){
+
+settings(p)
 
 }else{
 
-const q=s.question;
+el(p,"p","Warte auf den Spielleiter …")
 
-if(s.step==="clue"){
+}
 
-el("p","Schreib einen kurzen Hinweis, ohne das Wort direkt zu nennen. Als Imposter musst du bluffen.",p);
+}else{
 
-const i=el("input","",p);
-i.id="guess";
-i.maxLength=80;
-i.value=draft;
-i.placeholder="Dein Hinweis";
+el(
+p,"h3",
+modes[m]+" · "+s.round+"/"+s.n
+)
 
-btn(
-"Hinweis abgeben",
+let box=el(g,"section")
+
+if(m===6&&phase!=="final"){
+table(box,s)
+}
+
+if(phase==="input"){
+
+if(m!==4&&m!==5){
+el(box,"div").id="time"
+}
+
+let sent=r.done?.[s.serial]||{}
+
+if(m===4){
+
+el(box,"h2",N(s.who)+" ist dran")
+
+if(step==="task"){
+el(box,"p",s.q)
+}
+
+}else if(m===5){
+
+let t=el(box,"h2","Rolle laden …")
+
+get(
+ref(db,"cc3Roles/"+c+"/"+s.role+"/"+me)
+)
+.then(x=>t.textContent=x.val())
+.catch(fail)
+
+if(step==="hint"){
+
+el(
+box,"p",
+"Gib einen Hinweis, ohne das Wort zu nennen."
+)
+
+}else{
+
+for(let x of s.hints){
+el(box,"div",x,"line")
+}
+
+el(
+box,"h3",
+"Diskutiert und stimmt ab. Wer blufft?"
+)
+
+}
+
+}else if(m!==6){
+
+el(box,"h2",s.q)
+
+if(s.flag){
+
+let img=el(box,"img")
+
+img.alt="Gesuchte Flagge"
+
+img.onerror=()=>img.replaceWith(
+el(
+box,
+"h2",
+String.fromCodePoint(
+...[...s.flag].map(
+x=>127365+x.charCodeAt(0)
+)
+)
+)
+)
+
+img.src="https://flagcdn.com/w320/"+s.flag+".png"
+
+}
+
+}
+
+if(m!==4){
+
+el(
+box,"p",
+s.waiting.filter(i=>sent[i]).length+
+" / "+s.waiting.length+" bereit"
+)
+
+}
+
+let choice=(x,y)=>btn(
+box,x,()=>send(y)
+)
+
+if(sent[me]||!s.waiting.includes(me)){
+
+el(box,"p","Warte auf die anderen …")
+
+}else{
+
+if(step==="choose"){
+
+choice("Wahrheit","T")
+choice("Pflicht","D")
+
+}else if(step==="task"){
+
+choice("Weiter","ok")
+
+}else if(step==="bet"){
+
+let line=el(box,"p")
+
+let amount=stake.key===k?stake.n:0
+
+let show=()=>{
+
+stake={key:k,n:amount}
+
+line.textContent="Einsatz · "+amount
+
+}
+
+show()
+
+;[1,5,10,25,100].forEach((x,j)=>{
+
+let b=btn(
+box,
+x,
 ()=>{
-if(i.value.trim())submit(i.value.trim());
+amount=Math.min(
+s.scores[me],
+amount+x
+)
+
+show()
 },
-p,"primary"
-);
+"chip"
+)
+
+b.style.background=[
+"#324870",
+"#a92141",
+"#2e7d54",
+"#693298",
+"#171725"
+][j]
+
+})
+
+btn(box,"Zurücksetzen",()=>{
+amount=0
+show()
+})
+
+btn(box,"Setzen",()=>{
+if(amount)send(amount)
+},"gold")
+
+}else if(step==="play"){
+
+choice("Karte ziehen","hit")
+choice("Stehen","stand")
 
 }else if(
-s.step==="suspect"||
-q.kind==="vote"||
-q.kind==="duel"
+step==="hint"||
+m===1&&!s.flag
 ){
 
-for(const id of (
-q.candidates?
-Object.values(q.candidates):
-ids(s)
-)){
+let i=el(box,"input")
 
-if(s.step!=="suspect"||id!==uid){
-btn(name(id),()=>submit(id),p);
-}
-}
+i.id="draft"
+i.maxLength=80
 
-}else if(q.kind==="estimate"){
+i.placeholder=m===1?
+"Deine Zahl":
+"Dein Hinweis"
 
-const i=el("input","",p);
+if(m===1)i.inputMode="decimal"
 
-i.id="guess";
-i.type="number";
-i.inputMode="decimal";
-i.value=draft;
-i.placeholder="Deine Zahl";
+if(prev?.dataset.key===k)i.value=v
+
+i.dataset.key=k
+
+if(focus)i.focus()
 
 btn(
-"Zahl abgeben",
+box,
+"Abgeben",
 ()=>{
-if(i.value!==""&&Number.isFinite(Number(i.value))){
-submit(Number(i.value));
+
+let x=i.value.trim()
+
+let n=Number(x.replace(",","."))
+
+if(
+x&&(m!==1||Number.isFinite(n))
+){
+send(m===1?n:x)
 }
+
 },
-p,"primary"
-);
+"gold"
+)
 
-}else if(q.kind==="quiz"){
+}else if(m===1){
 
-for(const v of Object.values(q.choices||{})){
-btn(v,()=>submit(v),p);
-}
+s.choices.forEach(x=>choice(x,x))
 
-}else if(q.kind==="never"){
+}else if(m===2){
 
-btn("Schon gemacht",()=>submit("yes"),p);
-btn("Noch nie",()=>submit("no"),p);
+choice("Schon gemacht","ja")
+choice("Noch nie","nein")
 
 }else{
 
-btn("Geschafft!",()=>submit("done"),p,"primary");
+for(let i of s.all){
 
+if(m!==5||i!==me){
+choice(N(i),i)
 }
 
-btn("Überspringen",()=>submit("__skip"),p,"secondary");
-}
-
-}else if(s.phase==="grading"){
-
-el("h3","Ergebnisse werden ausgewertet …",p);
-
-}else if(s.phase==="result"){
-
-const r=s.result;
-
-el(
-"small",
-s.step==="clue"?
-"HINWEISE – DISKUTIERT":
-"AUSWERTUNG",
-p
-);
-
-const b=el("div",r.headline,p,"result");
-
-if(!r.green){
-b.style.color="var(--gold)";
-b.style.background="#372448";
-b.style.borderColor="#7957a0";
-}
-
-if(r.winner){
-el("h3",r.winner,p);
-}
-
-for(const x of Object.values(r.rows||{})){
-
-row(p,x.name,x.value);
-
-if(x.count!==undefined){
-
-const b=el("div","",p,"bar");
-
-b.style.width=(
-100*x.count/ids(s).length
-)+"%";
 }
 }
 
-el(
-"small",
-s.step==="clue"?
-"Abstimmung startet automatisch.":
-"Nächste Frage startet automatisch.",
-p
-);
-
-timer(p);
+if(step!=="play"){
+choice("Überspringen","-")
 }
 
-const ranks=el("section","",g);
-leaderboard(s,ranks);
+}
 }
 
-btn("Raum verlassen",leave,g,"secondary");
+if(phase==="grading"){
 
-if(refocus&&$("guess"))$("guess").focus();
+el(box,"p","Auswertung …")
 
 }
 
-function nye(){
+if(phase==="result"){
 
-const n=Math.max(
-0,
-Math.floor(
-(new Date("2027-01-01T00:00:00+01:00")-Date.now())/1000
+el(box,"div",s.title,"win")
+
+for(let x of s.rows||[]){
+
+el(box,"div",x,"line")
+
+}
+
+el(box,"div").id="time"
+
+if(host()){
+
+btn(
+box,
+"Pause überspringen",
+()=>run(()=>next(s)),
+"gold"
 )
-);
-
-$("nye").textContent=n?
-"Bis Mitternacht: "+
-Math.floor(n/86400)+" T · "+
-Math.floor(n/3600)%24+" Std · "+
-Math.floor(n/60)%60+" Min · "+
-n%60+" Sek":
-"Frohes neues Jahr! 🎆";
 
 }
 
-nye();
-setInterval(nye,1000);
+}
+
+let rank=[...s.all].sort(
+(a,b)=>s.scores[b]-s.scores[a]
+)
+
+if(phase==="final"){
+
+el(
+box,"h2",
+m===2?
+"Gesprächsrunde beendet":
+"Siegerpodest"
+)
+
+if(m!==2){
+
+let pod=el(box,"div","","pod")
+
+for(let j of [1,0,2]){
+
+if(rank[j]){
+
+let i=rank[j]
+
+let b=el(
+pod,
+"b",
+(rank.findIndex(
+x=>s.scores[x]===s.scores[i]
+)+1)+
+". "+N(i)+" · "+s.scores[i]
+)
+
+b.style.background=[
+"gold",
+"silver",
+"#db9357"
+][j]
+
+b.style.height=[
+142,106,82
+][j]+"px"
+
+}
+
+}
+}
+
+}
+
+if(m!==2){
+
+let panel=el(g,"section")
+
+for(let i of rank){
+
+el(
+panel,
+"div",
+N(i)+" · "+s.scores[i]+
+(m===6?" Chips":" P."),
+"line"
+)
+
+}
+
+}
+
+if(host()){
+
+btn(
+g,
+phase==="final"?
+"Neue Partie":
+"Runde verlassen · alle zur Lobby",
+()=>run(lobby),
+"gold"
+)
+
+}
+
+}
+
+if(!host()||phase==="lobby"){
+
+btn(
+g,
+"Raum verlassen",
+()=>run(async()=>{
+
+if(!host()&&phase==="lobby"){
+await set(R("/members/"+me),null)
+}
+
+exit()
+
+})
+)
+
+}
+
+}
 
 </script>
-</body>
 </html>
