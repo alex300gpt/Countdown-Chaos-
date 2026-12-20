@@ -1,1761 +1,2126 @@
+```html
 <!doctype html>
 <html lang="de">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Countdown Chaos 4.0</title>
-<style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:620px;padding:16px;background:radial-gradient(ellipse at top,#402060,#100b1b 65%) fixed;color:white;font:17px system-ui;overflow-wrap:anywhere;color-scheme:dark}
-h1{font-size:clamp(34px,9vw,54px);letter-spacing:-.06em;margin:15px 0;color:#ffdc81}
-section,details{background:#21182f;border:1px solid #624b80;border-radius:20px;margin:12px 0;padding:16px}
-button,input,select{width:100%;padding:14px;margin:5px 0;border-radius:14px;border:1px solid #ffffff30;background:#352550;color:white;font:inherit}
-button{background:#6936ae;font-weight:750;cursor:pointer}
-button:active{scale:.97}
-.gold{background:#ffda80;color:#251830}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grid button{margin:0;text-align:left;min-height:84px}
-.on{outline:3px solid #ffdc81}
-small,summary{color:#dacbeb}
-#err{color:#ffacbc}
-#time{font-size:26px;color:#ffda80;font-weight:bold}
-.win{background:#123d32;color:#76ffaf;font-weight:900;text-align:center;padding:18px;border-radius:16px;font-size:32px}
-.line{padding:9px 0;border-bottom:1px solid #ffffff22}
-.pod{display:flex;align-items:end;gap:6px;text-align:center}
-.pod b{flex:1;min-width:0;border-radius:12px 12px 0 0;padding:10px 2px;color:#22142c}
-.felt{background:radial-gradient(#198261,#033e31);border:5px double #dbbb65;text-align:center}
-.card{display:inline-block;background:ivory;color:#131327;font:bold 22px Georgia;padding:9px 3px;border-radius:6px;margin:3px;box-shadow:0 3px 4px #0006;min-width:44px;animation:deal .35s}
-@keyframes deal{from{transform:translateY(-28px) rotate(12deg);opacity:0}}
-.chip{width:58px;height:58px;padding:0;border:4px dashed white;border-radius:50%;margin:4px}
-#pad{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;height:65dvh;overflow:hidden;background:#100921;border-radius:22px;text-align:center;padding:20px}
-.dot{position:absolute;translate:-50% -50%;width:72px;height:72px;border:6px solid;border-radius:50%;box-shadow:0 0 24px;pointer-events:none}
-img{display:block;width:70%;max-height:160px;object-fit:contain;margin:14px auto}
-</style>
-
-<h1>Countdown Chaos <small>4.0</small></h1>
-<div id="clock"></div>
-
-<button id="mute"></button>
-
-<details>
-<summary>Musik & Effekte</summary>
-Musik
-<input type="range" id="music" value="15">
-Effekte
-<input type="range" id="fx" value="45">
-</details>
-
-<p id="err"></p>
-
-<section id="login" hidden>
-<input id="nick" maxlength="24" placeholder="Spitzname">
-<button id="create" class="gold">Spiel erstellen</button>
-<input id="code" maxlength="6" inputmode="numeric" placeholder="Raumcode">
-<button id="join">Beitreten</button>
-</section>
-
-<main id="g">Verbinde …</main>
-
-<script type="module">
-
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"
-import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"
-import {getDatabase,ref,get,set,update,onValue} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js"
-
-const app=initializeApp({
-apiKey:"AIzaSyCHYR54dACEwClcTj2WRL4zRxKMqofX1YA",
-authDomain:"countdown-chaos.firebaseapp.com",
-databaseURL:"https://countdown-chaos-default-rtdb.firebaseio.com",
-projectId:"countdown-chaos",
-storageBucket:"countdown-chaos.firebasestorage.app",
-messagingSenderId:"538626032695",
-appId:"1:538626032695:web:a7217d42aab9507c36abb2"
-})
-
-const db=getDatabase(app)
-const $=id=>document.getElementById(id)
-const g=$("g")
-
-let me,c,r,off,offset=0
-let busy=false,local=false,sending=false
-let last="",audio,master,beat=0
-let stake={}
-
-const cfg={
-m:0,
-l:3,
-n:15,
-t:30,
-chips:1000
-}
-
-const modes=[
-"👀 Wer würde eher?",
-"🎯 Schätzduell",
-"🤫 Ich hab noch nie",
-"🎉 Partyduell",
-"🔥 Wahrheit oder Pflicht",
-"🕵️ Imposter",
-"♠ Blackjack",
-"☝ Finger Chooser"
-]
-
-const pick=a=>a[Math.floor(Math.random()*a.length)]
-const keys=Object.keys
-const now=()=>Date.now()+offset
-const R=(p="")=>ref(db,"cc3Rooms/"+c+p)
-const host=()=>r?.host===me
-const N=i=>r.members[i]?.name||"Gast"
-
-function el(p,t,v="",cl=""){
-let e=document.createElement(t)
-e.textContent=v
-e.className=cl
-p.append(e)
-return e
-}
-
-const btn=(p,t,f,cl)=>{
-let b=el(p,"button",t,cl)
-b.onclick=f
-return b
-}
-
-function fail(e){
-$("err").textContent=e.message||String(e)
-}
-
-async function run(f){
-if(busy)return
-busy=true
-fail("")
-try{
-await f()
-}catch(e){
-fail(e)
-}finally{
-busy=false
-}
-}
-
-/* AUDIO */
-
-let muted=localStorage.ccMute==="1"
-
-function soundUI(){
-$("mute").textContent=muted?
-"🔇 Ton einschalten":
-"🔊 Alles stummschalten"
-
-if(master)master.gain.value=muted?0:1
-
-localStorage.ccMute=+muted
-}
-
-for(let id of ["music","fx"]){
-let x=$(id)
-x.value=localStorage[id]??x.value
-x.oninput=()=>localStorage[id]=x.value
-}
-
-$("mute").onclick=()=>{
-muted=!muted
-soundUI()
-}
-
-soundUI()
-
-for(let id of ["music","fx"]){
-let slider=$(id)
-
-let b=btn(slider.parentElement,"",()=>{
-if(+slider.value){
-localStorage[id+"Old"]=slider.value
-slider.value=0
-}else{
-slider.value=localStorage[id+"Old"]||30
-}
-slider.oninput()
-})
-
-slider.after(b)
-
-slider.oninput=()=>{
-localStorage[id]=slider.value
-b.textContent=(id==="music"?"Musik":"Effekte")+
-(+slider.value?" aus":" an")
-}
-
-slider.oninput()
-}
-
-function tone(h,d=.09,id="fx"){
-if(!audio||muted||+$(id).value===0)return
-
-let o=audio.createOscillator()
-let v=audio.createGain()
-let t=audio.currentTime
-
-o.frequency.value=h
-o.type=id==="fx"?"sine":"triangle"
-
-v.gain.setValueAtTime($(id).value/700,t)
-v.gain.exponentialRampToValueAtTime(.00001,t+d)
-
-o.connect(v).connect(master)
-o.start()
-o.stop(t+d)
-}
-
-document.addEventListener("click",e=>{
-if(!audio){
-audio=new AudioContext()
-master=audio.createGain()
-master.connect(audio.destination)
-soundUI()
-}
-
-audio.resume()
-
-if(e.target.closest("button"))tone(520)
-},true)
-
-setInterval(()=>{
-if(!r||document.hidden)return
-
-let m=local?7:r.state.m??cfg.m
-let a=[196,220,165,247,185,131,147,262][m]
-
-tone(a*[1,1.5,2,1.25,1.5,1.125,1.25,1.5][beat++%8],.53,"music")
-
-if(beat%4===1)tone(a/2,.8,"music")
-},370)
-
-/* FIREBASE */
-
-onValue(
-ref(db,".info/serverTimeOffset"),
-x=>offset=x.val()||0
-)
-
-function watch(){
-localStorage.cc4=c
-$("login").hidden=true
-
-off=onValue(R(),x=>{
-r=x.val()
-
-if(!r||!r.members?.[me])return exit()
-
-if(!local)draw()
-},fail)
-}
-
-function exit(){
-off?.()
-r=null
-local=false
-delete localStorage.cc4
-g.replaceChildren()
-$("login").hidden=false
-}
-
-async function enter(make){
-let n=$("nick").value.trim()
-
-if(!n)throw Error("Name fehlt")
-
-if(make){
-
-c=String(100000+Math.floor(Math.random()*900000))
-
-await set(R(),{
-host:me,
-members:{[me]:{name:n}},
-state:{
-phase:"lobby",
-serial:0,
-round:0
-}
-})
-
-}else{
-
-c=$("code").value.trim()
-
-if(!/^\d{6}$/.test(c)){
-throw Error("Sechs Ziffern eingeben")
-}
-
-let a=(await get(R())).val()
-
-if(!a)throw Error("Raum fehlt")
-
-if(!a.members[me]){
-
-if(a.state.phase!=="lobby"||
-keys(a.members).length>=12){
-throw Error("Partie läuft oder Raum voll")
-}
-
-if(Object.values(a.members).some(x=>x.name===n)){
-throw Error("Name vergeben")
-}
-
-await set(R("/members/"+me),{name:n})
-}
-}
-
-watch()
-}
-
-$("create").onclick=()=>run(()=>enter(true))
-$("join").onclick=()=>run(()=>enter(false))
-
-async function boot(){
-
-me=(await signInAnonymously(getAuth(app))).user.uid
-
-g.replaceChildren()
-$("login").hidden=false
-c=localStorage.cc4
-
-if(c){
-try{
-if((await get(R())).val()?.members?.[me])watch()
-}catch{
-delete localStorage.cc4
-}
-}
-}
-
-boot().catch(fail)
-
-/* FRAGEN */
-
-const split=x=>x.split("|")
-
-const texts=[
-
-[
-"beim Karaoke den Text erfinden|um Mitternacht schlafen|die eigene Überraschung verraten",
-
-"ein Date doppelt buchen|eine Story nur für eine Person posten|einen Korb als Kompliment verstehen",
-
-"nach einem Date schon Hochzeitsorte googeln|dem Ex einen Song widmen|auf einer Hochzeit den DJ anflirten",
-
-"mit dem Ex des besten Freundes flirten|zwei Leuten denselben Anmachspruch schicken|jemanden aus der Runde küssen und es morgen bereuen|einen Crush mit einem angeblich zufälligen Treffen überraschen|nach einem Korb behaupten, es war eine Wette|die eigene Situationship hier verleugnen"
-],
-
-[
-"eine Ausrede erfunden|eine Nachricht falsch verschickt|einen Geburtstag vergessen",
-
-"ein Date vorzeitig beendet|eine Nachricht absichtlich ungelesen gelassen|für einen Crush einen Umweg gemacht",
-
-"aus Eifersucht eine Story gepostet|einen Korb verschwiegen|einen Ex vermisst",
-
-"mit jemandem hier geflirtet|zwei Dates am selben Tag gehabt|einem Ex geschrieben und es sofort bereut|einen Kuss mit jemandem hier in Gedanken durchgespielt|einen Freund mit einem Date angelogen"
-],
-
-[
-"Was war dein peinlichster Versprecher?|Welcher Song ist dein heimlicher Favorit?",
-
-"Was war deine mieseste Ausrede?|Was ist dein seltsamster Flirtversuch?",
-
-"Welche Nachricht hättest du gern zurückgeholt?|Was war dein schlimmstes Date?",
-
-"Wann hast du zuletzt jemanden eifersüchtig machen wollen?|Welchen Flirt würdest du rückgängig machen?|Bei welchem Crush hast du dir selbst etwas vorgemacht?"
-],
-
-[
-"Erfinde einen Toast für die Runde.|Mach eine Siegerpose.",
-
-"Spiele einen peinlichen ersten Anruf nach.|Mach ein ehrliches Kompliment.",
-
-"Spiele eine misslungene Liebeserklärung.|Improvisiere eine Dating-Profilbeschreibung.",
-
-"Inszeniere eine dramatische Sprachnachricht an einen fiktiven Ex.|Spiele beide Seiten eines maximal peinlichen Dates.|Halte eine Rede über deine größte eigene Red Flag."
-]
-
-]
-
-const flags=[
-"de fr it jp us ca es br gb au nl se",
-"ar mx gr tr pl kr in za pt no dk fi",
-"kz uy is ie ci ro td hu bg lt lv ee",
-"bt pw sz bz vu km ki tv dm lc sc tl"
-].map(x=>x.split(" "))
-
-const country=new Intl.DisplayNames(["de"],{
-type:"region"
-})
-
-const words=split(
-"Kino|Flughafen|Pizza|Feuerwerk|Schneemann|Karaoke|Döner|Zirkus|Fahrstuhl|Strand|Museum|Supermarkt|Achterbahn|Campingplatz|Bowling|Pinguin|Waschmaschine|Kaktus|Roller|Hamburger|Rakete|Badeente|Disco|Kopfhörer|Koffer|Zauberer|Kaugummi|Fußball|Taschenlampe|Schokolade|Tischtennis|Mikrofon|Zahnbürste|Wasserfall|Popcorn|Wohnwagen|Eisbär|Regenschirm|Einkaufswagen|Spaghetti|Kamera|Schlüssel|Riesenrad|Toaster|Konfetti"
-)
-
-function fresh(s,a){
-let old=s.used||[]
-let pool=a.filter(x=>!old.includes(x))
-
-if(!pool.length){
-pool=a.filter(x=>x!==old.at(-1))
-old=[]
-}
-
-let v=pick(pool.length?pool:a)
-s.used=[...old,v]
-return v
-}
-
-function question(s,k){
-return fresh(s,split(texts[k][s.l-1]))
-}
-
-const put=s=>set(R("/state"),s)
-
-function input(s,step,list,sec,secret={}){
-
-let serial=s.serial+1
-
-return update(ref(db),{
-["cc3Rooms/"+c+"/state"]:{
-...s,
-phase:"input",
-serial,
-step,
-waiting:list,
-deadline:now()+sec*1000
-},
-["cc3Secret/"+c+"/"+serial]:{
-...secret,
-step
-}
-})
-}
-
-/* RUNDEN */
-
-async function next(s){
-
-if(s.round>=s.n){
-return put({...s,phase:"final"})
-}
-
-let {m,all,l,t}=s
-
-s={
-...s,
-round:s.round+1,
-rows:null,
-title:null,
-hints:null,
-flag:null,
-choices:null
-}
-
-/* WAHRHEIT ODER PFLICHT */
-
-if(m===4){
-
-s.who=pick(all.filter(i=>i!==s.who))
-
-return input(s,"choose",[s.who],86400)
-}
-
-/* IMPOSTER */
-
-if(m===5){
-
-let word=fresh(s,words)
-let spy=pick(all)
-let roles={}
-
-for(let i of all){
-roles[i]=i===spy?
-"Du bist der Imposter":
-"Dein Wort · "+word
-}
-
-s.role=s.serial+1
-
-await set(
-ref(db,"cc3Roles/"+c+"/"+s.role),
-roles
-)
-
-return input(s,"hint",all,86400,{spy,word})
-}
-
-/* BLACKJACK */
-
-if(m===6){
-
-let live=all.filter(i=>s.scores[i]>0)
-
-if(!live.length){
-return put({...s,phase:"final"})
-}
-
-return input({
-...s,
-bet:null,
-hands:null,
-dealer:null
-},"bet",live,t)
-}
-
-let answer=""
-
-/* SCHÄTZDUELL UND FLAGGEN */
-
-if(m===1){
-
-if(s.round%2){
-
-let a=flags[l-1]
-let f=fresh(s,a)
-
-s.flag=f
-answer=country.of(f.toUpperCase())
-
-let options=new Set([answer])
-
-while(options.size<4){
-options.add(country.of(pick(a).toUpperCase()))
-}
-
-s.choices=[...options].sort(()=>Math.random()-.5)
-
-s.q="Zu welchem Land gehört diese Flagge?"
-
-}else{
-
-let x=2+Math.floor(Math.random()*8*l)
-let y=3+Math.floor(Math.random()*7*l)
-
-let puzzles=[
-[
-"Wie viele Sekunden dauern "+x+" Songs à "+y+" Minuten?",
-x*y*60
-],
-[
-"Wie viele Minuten bleiben von 23:"+
-String(y).padStart(2,"0")+
-" bis 0:"+String(x).padStart(2,"0")+" Uhr?",
-60-y+x
-],
-[
-"Wie oft klirren die Gläser, wenn "+x+
-" Leute einmal mit jedem anstoßen?",
-x*(x-1)/2
-],
-[
-"Wie viele Stücke bleiben, wenn "+x+
-" Pizzen mit je 8 Stücken geteilt und "+
-y%16+" Stücke gegessen werden?",
-8*x-y%16
-]
-]
-
-let p=pick(puzzles.slice(0,l))
-
-s.q=p[0]
-answer=p[1]
-}
-
-}else if(m===2){
-
-s.q="Ich hab noch nie "+question(s,1)+"."
-
-}else{
-
-s.q="Wer würde eher "+question(s,0)+"?"
-
-}
-
-return input(s,"ask",all,t,{answer})
-}
-
-function begin(){
-
-let all=keys(r.members)
-let m=cfg.m
-
-if(m===7)return finger()
-
-if(all.length<(m===5?3:2)){
-throw Error(
-m===5?
-"Mindestens drei Spieler":
-"Mindestens zwei Spieler"
-)
-}
-
-return next({
-...cfg,
-n:m===5?1:cfg.n,
-serial:r.state.serial,
-round:0,
-all,
-roster:Object.fromEntries(
-all.map(i=>[i,true])
-),
-scores:Object.fromEntries(
-all.map(i=>[i,m===6?cfg.chips:0])
-)
-})
-}
-
-async function send(v){
-
-let s=r.state
-
-if(
-sending||
-s.phase!=="input"||
-!s.waiting.includes(me)||
-r.done?.[s.serial]?.[me]
-)return
-
-sending=true
-
-try{
-
-await update(ref(db),{
-["cc3Answers/"+c+"/"+s.serial+"/"+me]:v,
-["cc3Rooms/"+c+"/done/"+s.serial+"/"+me]:true
-})
-
-}catch(e){
-
-fail(e)
-
-}finally{
-
-sending=false
-
-}
-}
-
-function result(s,title,rows=[]){
-
-return put({
-...s,
-phase:"result",
-title,
-rows,
-deadline:now()+10000
-})
-}
-
-/* BLACKJACK-SPIELLOGIK */
-
-const value=h=>{
-
-let v=0
-let a=0
-
-for(let x of h){
-
-let n=x%13+1
-
-v+=Math.min(n,10)
-
-if(n===1)a++
-}
-
-return a&&v<=11?v+10:v
-
-}
-
-const natural=h=>h.length===2&&value(h)===21
-
-function blackjack(s,a,z){
-
-let deck=z.deck
-let live=s.waiting
-
-if(s.step==="bet"){
-
-deck=Array.from({length:312},(_,i)=>i%52)
-
-for(let j=311;j>0;j--){
-
-let k=Math.floor(Math.random()*(j+1))
-
-;[deck[k],deck[j]]=[deck[j],deck[k]]
-
-}
-
-s.bet={}
-s.hands={}
-s.dealer=[deck.pop()]
-z.hole=deck.pop()
-
-live=live.filter(i=>
-Number.isSafeInteger(a[i])&&
-a[i]>0&&
-a[i]<=s.scores[i]
-)
-
-if(!live.length){
-return result({
-...s,
-dealer:null,
-hands:null
-},"Keine Einsätze")
-}
-
-for(let i of live){
-
-s.bet[i]=a[i]
-s.hands[i]=[deck.pop(),deck.pop()]
-
-}
-
-}else{
-
-for(let i of live){
-if(a[i]==="hit")s.hands[i].push(deck.pop())
-}
-
-live=live.filter(i=>a[i]==="hit")
-
-}
-
-let d=[s.dealer[0],z.hole]
-
-live=live.filter(i=>value(s.hands[i])<21)
-
-if(live.length&&!natural(d)){
-return input(s,"play",live,s.t,{
-deck,
-hole:z.hole
-})
-}
-
-while(value(d)<17){
-d.push(deck.pop())
-}
-
-s.dealer=d
-
-let loss=0
-let losers=[]
-let rows=[]
-
-for(let i of keys(s.bet)){
-
-let h=s.hands[i]
-let x=value(h)
-let y=value(d)
-let b=s.bet[i]
-
-let delta=
-x>21?-b:
-natural(d)?(natural(h)?0:-b):
-natural(h)?Math.floor(b*1.5):
-y>21||x>y?b:
-x===y?0:-b
-
-s.scores[i]+=delta
-
-rows.push(
-N(i)+" · "+(delta>0?"+":"")+delta+" Chips"
-)
-
-if(delta<loss){
-
-loss=delta
-losers=[i]
-
-}else if(delta===loss&&loss<0){
-
-losers.push(i)
-
-}
-}
-
-if(loss<0){
-
-rows.push(
-losers.map(N).join(" & ")+
-" · freiwillig einen Toast ausbringen"
-)
-
-}
-
-return result(s,"Dealer · "+value(d),rows)
-
-}
-
-/* AUSWERTUNG */
-
-async function grade(old){
-
-let s=structuredClone(old)
-
-let {
-step,m,all,scores,who,serial
-}=s
-
-let a=(
-await get(ref(db,"cc3Answers/"+c+"/"+serial))
-).val()||{}
-
-let z=(
-await get(ref(db,"cc3Secret/"+c+"/"+serial))
-).val()
-
-if(m===6)return blackjack(s,a,z)
-
-if(m===4){
-
-if(
-step==="choose"&&
-["T","D"].includes(a[who])
-){
-
-s.q=(
-a[who]==="T"?
-"Wahrheit · ":
-"Pflicht · "
-)+question(s,a[who]==="T"?2:3)
-
-return input(s,"task",[who],86400)
-}
-
-if(step==="task"&&a[who]==="ok"){
-scores[who]+=2
-}
-
-return next(s)
-}
-
-if(step==="hint"){
-
-s.hints=all.map(i=>
-N(i)+" · "+
-(a[i]&&a[i]!=="-"?a[i]:"–")
-)
-
-return input(s,"spy",all,86400,z)
-}
-
-let rows=all.map(i=>
-N(i)+" · "+
-(a[i]===undefined||a[i]==="-"?"–":a[i])
-)
-
-if(m===1){
-
-let best=Math.min(
-...all.map(i=>
-typeof a[i]==="number"?
-Math.abs(a[i]-z.answer):
-Infinity
-)
-)
-
-let winners=[]
-
-for(let i of all){
-
-if(
-a[i]===z.answer||
-(
-!s.flag&&
-typeof a[i]==="number"&&
-Math.abs(a[i]-z.answer)===best
-)
-){
-
-scores[i]+=a[i]===z.answer?3:2
-
-winners.push(N(i))
-}
-}
-
-if(winners.length){
-rows.unshift("🏆 "+winners.join(" & "))
-}
-
-return result(s,String(z.answer),rows)
-}
-
-if(m===2){
-
-let count=v=>all.filter(i=>a[i]===v).length
-
-return result(
-s,
-count("ja")+" × Schon gemacht",
-[
-"Noch nie · "+count("nein"),
-"Enthalten · "+
-(all.length-count("ja")-count("nein"))
-]
-)
-}
-
-let votes=all.map(i=>
-all.filter(j=>a[j]===i).length
-)
-
-let max=Math.max(...votes)
-
-let win=all.filter((i,j)=>
-max&&votes[j]===max
-)
-
-rows=all.map((i,j)=>
-N(i)+" · "+votes[j]+" Stimmen"
-)
-
-if(m===5){
-
-if(win.length===1&&win[0]===z.spy){
-
-for(let i of all){
-if(a[i]===z.spy)scores[i]+=3
-}
-
-}else{
-
-scores[z.spy]+=3
-
-}
-
-return result(
-s,
-N(z.spy)+" war der Imposter",
-["Wort · "+z.word,...rows]
-)
-
-}
-
-all.forEach((i,j)=>scores[i]+=votes[j])
-
-if(m===3&&max){
-
-rows.push(
-"Freiwillig · "+
-pick([
-"Erfinde einen Toast",
-"Verteile zwei Komplimente",
-"Erzähl deine lustigste Dating-Panne",
-"Zeig deine Siegerpose"
-])
-)
-
-}
-
-return result(
-s,
-win.map(N).join(" & ")||"Keine Stimmen",
-rows
-)
-
-}
-
-/* ZURÜCK IN DIE LOBBY */
-
-function lobby(){
-
-return put({
-phase:"lobby",
-round:0,
-serial:r.state.serial+1
-})
-
-}
-
-/* COUNTDOWN */
-
-setInterval(()=>{
-
-let d=Math.max(
-0,
-Math.floor(
-(Date.parse("2027-01-01T00:00:00+01:00")-now())/1000
-)
-)
-
-$("clock").textContent=d?
-Math.floor(d/86400)+" Tage · "+
-new Date(d*1000).toISOString().slice(11,19):
-"Frohes neues Jahr!"
-
-if(!r||local)return
-
-let s=r.state
-
-let left=Math.ceil(
-(s.deadline-now())/1000
-)
-
-if($("time")){
-$("time").textContent=Math.max(0,left)+" s"
-}
-
-if(!host()||busy)return
-
-if(
-s.phase==="input"&&(
-left<=0||
-s.waiting.every(i=>r.done?.[s.serial]?.[i])
-)
-){
-
-run(()=>put({...s,phase:"grading"}))
-
-}else if(s.phase==="grading"){
-
-run(()=>grade(s))
-
-}else if(s.phase==="result"&&left<=0){
-
-run(()=>next(s))
-
-}
-
-},300)
-
-/* SPIELMODUS-AUSWAHL */
-
-function settings(p){
-
-let box=el(p,"div","","grid")
-
-modes.forEach((v,i)=>{
-
-let b=btn(
-box,
-v,
-()=>{
-cfg.m=i
-draw()
-},
-cfg.m===i?"on":""
-)
-
-b.style.background=[
-"#aa3065",
-"#166983",
-"#6244b0",
-"#137460",
-"#a34428",
-"#42478d",
-"#105b42",
-"#8a397e"
-][i]
-
-})
-
-function sel(k,v,list){
-
-el(p,"p",v)
-
-let e=el(p,"select")
-
-list.forEach(x=>
-el(e,"option",x[1]).value=x[0]
-)
-
-e.value=cfg[k]
-
-e.onchange=()=>cfg[k]=+e.value
-
-}
-
-let m=cfg.m
-
-if(m===7){
-
-el(
-p,"p",
-"Ein Gerät · alle Finger auf dasselbe Display"
-)
-
-}else if(m===5){
-
-el(
-p,"p",
-"Mindestens 3 Personen · eine geheime Runde"
-)
-
-}else{
-
-if(m!==6){
-
-sel(
-"l",
-"Intensität",
-["Locker","Mutig","Eskalation","Endstufe"]
-.map((x,i)=>[i+1,x])
-)
-
-}else{
-
-el(
-p,"p",
-"Startchips pro Person · nur Spielgeld"
-)
-
-let e=el(p,"input")
-
-e.type="number"
-e.value=cfg.chips
-
-e.oninput=()=>cfg.chips=Math.min(
-1000000,
-Math.max(1,Math.floor(+e.value)||1)
-)
-
-}
-
-sel(
-"n",
-m===6?"Hände":"Runden",
-[15,30,45].map(x=>[x,x])
-)
-
-if(m!==4){
-
-sel(
-"t",
-"Zeit pro Entscheidung",
-[10,15,20,30,45,60,90]
-.map(x=>[x,x+" Sekunden"])
-)
-
-}
-}
-
-btn(
-p,
-"Spiel starten",
-()=>run(begin),
-"gold"
-)
-
-}
-
-/* FINGER CHOOSER */
-
-function finger(){
-
-local=true
-
-g.replaceChildren()
-
-let area=el(g,"div")
-area.id="pad"
-
-let map=new Map()
-let until=0
-let done=false
-
-let msg=el(
-area,"strong",
-"Mindestens zwei Finger auflegen"
-)
-
-function reset(){
-
-until=map.size>=2?
-Date.now()+3000:
-0
-
-}
-
-area.onpointerdown=e=>{
-
-if(done)return
-
-area.setPointerCapture(e.pointerId)
-
-let b=el(area,"div","","dot")
-
-b.style.color=
-"hsl("+map.size*137+" 95% 65%)"
-
-map.set(e.pointerId,b)
-
-move(e)
-reset()
-
-tone(400+map.size*70)
-
-}
-
-function move(e){
-
-let b=map.get(e.pointerId)
-let a=area.getBoundingClientRect()
-
-if(!b||done)return
-
-b.style.left=e.clientX-a.left+"px"
-b.style.top=e.clientY-a.top+"px"
-
-}
-
-area.onpointermove=move
-
-area.onpointerup=area.onpointercancel=e=>{
-
-if(!done){
-
-map.get(e.pointerId)?.remove()
-
-map.delete(e.pointerId)
-
-reset()
-
-}
-}
-
-let loop=setInterval(()=>{
-
-if(!area.isConnected||done){
-clearInterval(loop)
-return
-}
-
-msg.textContent=until?
-"Halten · "+Math.ceil((until-Date.now())/1000):
-"Mindestens zwei Finger auflegen"
-
-if(until&&Date.now()>=until){
-
-done=true
-
-let winner=pick([...map.values()])
-
-for(let b of map.values()){
-if(b!==winner)b.remove()
-}
-
-winner.style.scale="1.5"
-
-msg.textContent="Genau du!"
-
-tone(880,.5)
-
-}
-
-},60)
-
-btn(g,"Noch einmal",finger)
-
-btn(g,"Zur Lobby",()=>{
-local=false
-draw()
-})
-
-area.scrollIntoView()
-
-}
-
-/* BLACKJACK-TISCH */
-
-function table(p,s){
-
-p.className="felt"
-
-function hand(label,h){
-
-el(p,"small",label+" · "+value(h))
-
-let line=el(p,"div")
-
-for(let x of h){
-
-let card=el(
-line,
-"span",
-["A",2,3,4,5,6,7,8,9,10,"J","Q","K"][x%13]+
-"♠♥♦♣"[Math.floor(x/13)],
-"card"
-)
-
-if(x>=13&&x<39){
-card.style.color="#c11637"
-}
-
-}
-
-if(h===s.dealer&&h.length===1){
-el(line,"span","🂠","card")
-}
-
-}
-
-if(s.dealer){
-
-hand("Dealer",s.dealer)
-
-let arc=el(p,"div","","grid")
-
-p=arc
-
-for(let i of keys(s.hands)){
-
-let seat=el(arc,"div")
-p=seat
-
-seat.style.paddingTop=(
-20*Math.sin(
-Math.PI*keys(s.hands).indexOf(i)/
-Math.max(1,keys(s.hands).length-1)
-)
-)+"px"
-
-hand(
-N(i)+" · Einsatz "+s.bet[i],
-s.hands[i]
-)
-
-}
-
-}else{
-
-el(
-p,"h2",
-"Blackjack · "+s.scores[me]+" Chips"
-)
-
-}
-}
-
-/* SPIELANSICHT */
-
-function draw(){
-
-let s=r.state
-let {m,phase,step}=s
-
-let prev=$("draft")
-let v=prev?.value
-let focus=prev&&document.activeElement===prev
-
-g.replaceChildren()
-
-let p=el(g,"section")
-
-el(
-p,"small",
-"Raum "+c+" · "+
-keys(r.members).length+"/12 · "+N(me)
-)
-
-let k=c+":"+s.serial+phase
-
-if(last!==k){
-
-tone(
-phase==="result"?
-850:
-260+(m||0)*45,
-.26
-)
-
-last=k
-
-}
-
-if(phase==="lobby"){
-
-el(p,"h2","Lobby · "+c)
-
-el(
-p,"p",
-keys(r.members).map(N).join(" · ")
-)
-
-if(host()){
-
-settings(p)
-
-}else{
-
-el(p,"p","Warte auf den Spielleiter …")
-
-}
-
-}else{
-
-el(
-p,"h3",
-modes[m]+" · "+s.round+"/"+s.n
-)
-
-let box=el(g,"section")
-
-if(m===6&&phase!=="final"){
-table(box,s)
-}
-
-if(phase==="input"){
-
-if(m!==4&&m!==5){
-el(box,"div").id="time"
-}
-
-let sent=r.done?.[s.serial]||{}
-
-if(m===4){
-
-el(box,"h2",N(s.who)+" ist dran")
-
-if(step==="task"){
-el(box,"p",s.q)
-}
-
-}else if(m===5){
-
-let t=el(box,"h2","Rolle laden …")
-
-get(
-ref(db,"cc3Roles/"+c+"/"+s.role+"/"+me)
-)
-.then(x=>t.textContent=x.val())
-.catch(fail)
-
-if(step==="hint"){
-
-el(
-box,"p",
-"Gib einen Hinweis, ohne das Wort zu nennen."
-)
-
-}else{
-
-for(let x of s.hints){
-el(box,"div",x,"line")
-}
-
-el(
-box,"h3",
-"Diskutiert und stimmt ab. Wer blufft?"
-)
-
-}
-
-}else if(m!==6){
-
-el(box,"h2",s.q)
-
-if(s.flag){
-
-let img=el(box,"img")
-
-img.alt="Gesuchte Flagge"
-
-img.onerror=()=>img.replaceWith(
-el(
-box,
-"h2",
-String.fromCodePoint(
-...[...s.flag].map(
-x=>127365+x.charCodeAt(0)
-)
-)
-)
-)
-
-img.src="https://flagcdn.com/w320/"+s.flag+".png"
-
-}
-
-}
-
-if(m!==4){
-
-el(
-box,"p",
-s.waiting.filter(i=>sent[i]).length+
-" / "+s.waiting.length+" bereit"
-)
-
-}
-
-let choice=(x,y)=>btn(
-box,x,()=>send(y)
-)
-
-if(sent[me]||!s.waiting.includes(me)){
-
-el(box,"p","Warte auf die anderen …")
-
-}else{
-
-if(step==="choose"){
-
-choice("Wahrheit","T")
-choice("Pflicht","D")
-
-}else if(step==="task"){
-
-choice("Weiter","ok")
-
-}else if(step==="bet"){
-
-let line=el(box,"p")
-
-let amount=stake.key===k?stake.n:0
-
-let show=()=>{
-
-stake={key:k,n:amount}
-
-line.textContent="Einsatz · "+amount
-
-}
-
-show()
-
-;[1,5,10,25,100].forEach((x,j)=>{
-
-let b=btn(
-box,
-x,
-()=>{
-amount=Math.min(
-s.scores[me],
-amount+x
-)
-
-show()
-},
-"chip"
-)
-
-b.style.background=[
-"#324870",
-"#a92141",
-"#2e7d54",
-"#693298",
-"#171725"
-][j]
-
-})
-
-btn(box,"Zurücksetzen",()=>{
-amount=0
-show()
-})
-
-btn(box,"Setzen",()=>{
-if(amount)send(amount)
-},"gold")
-
-}else if(step==="play"){
-
-choice("Karte ziehen","hit")
-choice("Stehen","stand")
-
-}else if(
-step==="hint"||
-m===1&&!s.flag
-){
-
-let i=el(box,"input")
-
-i.id="draft"
-i.maxLength=80
-
-i.placeholder=m===1?
-"Deine Zahl":
-"Dein Hinweis"
-
-if(m===1)i.inputMode="decimal"
-
-if(prev?.dataset.key===k)i.value=v
-
-i.dataset.key=k
-
-if(focus)i.focus()
-
-btn(
-box,
-"Abgeben",
-()=>{
-
-let x=i.value.trim()
-
-let n=Number(x.replace(",","."))
-
-if(
-x&&(m!==1||Number.isFinite(n))
-){
-send(m===1?n:x)
-}
-
-},
-"gold"
-)
-
-}else if(m===1){
-
-s.choices.forEach(x=>choice(x,x))
-
-}else if(m===2){
-
-choice("Schon gemacht","ja")
-choice("Noch nie","nein")
-
-}else{
-
-for(let i of s.all){
-
-if(m!==5||i!==me){
-choice(N(i),i)
-}
-
-}
-}
-
-if(step!=="play"){
-choice("Überspringen","-")
-}
-
-}
-}
-
-if(phase==="grading"){
-
-el(box,"p","Auswertung …")
-
-}
-
-if(phase==="result"){
-
-el(box,"div",s.title,"win")
-
-for(let x of s.rows||[]){
-
-el(box,"div",x,"line")
-
-}
-
-el(box,"div").id="time"
-
-if(host()){
-
-btn(
-box,
-"Pause überspringen",
-()=>run(()=>next(s)),
-"gold"
-)
-
-}
-
-}
-
-let rank=[...s.all].sort(
-(a,b)=>s.scores[b]-s.scores[a]
-)
-
-if(phase==="final"){
-
-el(
-box,"h2",
-m===2?
-"Gesprächsrunde beendet":
-"Siegerpodest"
-)
-
-if(m!==2){
-
-let pod=el(box,"div","","pod")
-
-for(let j of [1,0,2]){
-
-if(rank[j]){
-
-let i=rank[j]
-
-let b=el(
-pod,
-"b",
-(rank.findIndex(
-x=>s.scores[x]===s.scores[i]
-)+1)+
-". "+N(i)+" · "+s.scores[i]
-)
-
-b.style.background=[
-"gold",
-"silver",
-"#db9357"
-][j]
-
-b.style.height=[
-142,106,82
-][j]+"px"
-
-}
-
-}
-}
-
-}
-
-if(m!==2){
-
-let panel=el(g,"section")
-
-for(let i of rank){
-
-el(
-panel,
-"div",
-N(i)+" · "+s.scores[i]+
-(m===6?" Chips":" P."),
-"line"
-)
-
-}
-
-}
-
-if(host()){
-
-btn(
-g,
-phase==="final"?
-"Neue Partie":
-"Runde verlassen · alle zur Lobby",
-()=>run(lobby),
-"gold"
-)
-
-}
-
-}
-
-if(!host()||phase==="lobby"){
-
-btn(
-g,
-"Raum verlassen",
-()=>run(async()=>{
-
-if(!host()&&phase==="lobby"){
-await set(R("/members/"+me),null)
-}
-
-exit()
-
-})
-)
-
-}
-
-}
-
-</script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Countdown Chaos 5.0</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 620px;
+      padding: 16px;
+      background: radial-gradient(ellipse at top, #402060, #100b1b 65%) fixed;
+      color: white;
+      font: 17px system-ui;
+      overflow-wrap: anywhere;
+      color-scheme: dark;
+    }
+    h1 {
+      font-size: clamp(34px, 9vw, 54px);
+      letter-spacing: -0.06em;
+      margin: 15px 0;
+      color: #ffdc81;
+    }
+    section,
+    details {
+      background: #21182f;
+      border: 1px solid #624b80;
+      border-radius: 20px;
+      margin: 12px 0;
+      padding: 16px;
+    }
+    button,
+    input,
+    select {
+      width: 100%;
+      padding: 14px;
+      margin: 5px 0;
+      border-radius: 14px;
+      border: 1px solid #ffffff30;
+      background: #352550;
+      color: white;
+      font: inherit;
+    }
+    button {
+      background: #6936ae;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    button:active {
+      scale: 0.97;
+    }
+    .gold {
+      background: #ffda80;
+      color: #251830;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .grid button {
+      margin: 0;
+      text-align: left;
+      min-height: 84px;
+    }
+    .on {
+      outline: 3px solid #ffdc81;
+    }
+    small,
+    summary {
+      color: #dacbeb;
+    }
+    #err {
+      color: #ffacbc;
+    }
+    #time {
+      font-size: 26px;
+      color: #ffda80;
+      font-weight: bold;
+    }
+    .win {
+      background: #123d32;
+      color: #76ffaf;
+      font-weight: 900;
+      text-align: center;
+      padding: 18px;
+      border-radius: 16px;
+      font-size: 32px;
+    }
+    .line {
+      padding: 9px 0;
+      border-bottom: 1px solid #ffffff22;
+    }
+    .pod {
+      display: flex;
+      align-items: end;
+      gap: 6px;
+      text-align: center;
+    }
+    .pod b {
+      flex: 1;
+      min-width: 0;
+      border-radius: 12px 12px 0 0;
+      padding: 10px 2px;
+      color: #22142c;
+    }
+    .felt {
+      background: radial-gradient(#198261, #033e31);
+      border: 5px double #dbbb65;
+      text-align: center;
+    }
+    .card {
+      display: inline-block;
+      background: ivory;
+      color: #131327;
+      font: bold 22px Georgia;
+      padding: 9px 3px;
+      border-radius: 6px;
+      margin: 3px;
+      box-shadow: 0 3px 4px #0006;
+      min-width: 44px;
+      animation: deal 0.35s;
+    }
+    @keyframes deal {
+      from {
+        transform: translateY(-28px) rotate(12deg);
+        opacity: 0;
+      }
+    }
+    .chip {
+      width: 58px;
+      height: 58px;
+      padding: 0;
+      border: 4px dashed white;
+      border-radius: 50%;
+      margin: 4px;
+    }
+    #pad {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      height: 65dvh;
+      overflow: hidden;
+      background: #100921;
+      border-radius: 22px;
+      text-align: center;
+      padding: 20px;
+    }
+    .dot {
+      position: absolute;
+      translate: -50% -50%;
+      width: 72px;
+      height: 72px;
+      border: 6px solid;
+      border-radius: 50%;
+      box-shadow: 0 0 24px;
+      pointer-events: none;
+    }
+    img {
+      display: block;
+      width: 70%;
+      max-height: 160px;
+      object-fit: contain;
+      margin: 14px auto;
+    }
+    body {
+      max-width: 760px;
+      padding: clamp(10px, 2vw, 20px);
+      background-color: #100b1b;
+    }
+    body:not(.playing) {
+      max-width: 1220px;
+    }
+    body:not(.playing) :is(#g, #login, details, #err, #retry) {
+      max-width: 590px;
+      margin-inline: auto;
+    }
+    h1 {
+      text-align: center;
+      font-size: clamp(27px, 6vw, 50px);
+      letter-spacing: -0.05em;
+    }
+    h1 small {
+      font-size: 0.46em;
+      letter-spacing: 0;
+    }
+    #clock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      text-align: center;
+      gap: 4px;
+      padding: 16px 0 24px;
+      font-variant-numeric: tabular-nums;
+      z-index: 5;
+    }
+    #clock strong {
+      display: block;
+      color: #ffdf8b;
+      font-size: min(11.6vw, 145px);
+      line-height: 1.04;
+      font-weight: 900;
+      letter-spacing: -0.055em;
+      text-shadow: 0 0 0.28em #ffb63865;
+    }
+    #clock small {
+      font-size: clamp(10px, 1.8vw, 16px);
+    }
+    .playing #clock {
+      position: sticky;
+      top: 0;
+      background: #160e26f7;
+      border-bottom: 1px solid #79589a;
+      padding: 5px;
+      border-radius: 0 0 14px 14px;
+    }
+    .playing #clock strong {
+      font-size: clamp(21px, 6vw, 37px);
+    }
+    .playing h1 {
+      font-size: 20px;
+      margin: 6px;
+    }
+    .playing #clock small {
+      font-size: 11px;
+    }
+    #clock.last {
+      position: relative;
+      display: grid;
+      min-height: 80svh;
+      place-items: center;
+      grid-template-columns: 1fr;
+    }
+    #clock.last strong {
+      font-size: min(65vw, 60svh);
+    }
+    #clock.last div:not(:last-of-type) {
+      display: none;
+    }
+    #clock.last small {
+      font-size: 24px;
+    }
+    #clock.last.compact {
+      min-height: 0;
+      position: sticky;
+    }
+    #clock.last.compact strong {
+      font-size: 40px;
+    }
+    #clock button {
+      position: absolute;
+      bottom: 0;
+      width: auto;
+      font-size: 14px;
+    }
+    #clock.compact button {
+      right: 4px;
+      bottom: 6px;
+    }
+    #clock.compact small {
+      display: none;
+    }
+    #clock .tick {
+      animation: pulse 0.24s;
+    }
+    @keyframes pulse {
+      from {
+        transform: scale(0.94);
+        opacity: 0.8;
+      }
+    }
+    #toast,
+    #newyear {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 5vw;
+    }
+    #toast b,
+    #newyear b {
+      background: #321853;
+      color: #ffdf92;
+      font-size: clamp(24px, 6vw, 60px);
+      padding: 24px;
+      border: 2px solid;
+      border-radius: 25px;
+      box-shadow: 0 15px 65px #000b;
+      animation: pulse 0.18s;
+    }
+    #newyear {
+      z-index: 19;
+      background: #14082bea;
+    }
+    #newyear i {
+      position: absolute;
+      top: -20px;
+      width: 9px;
+      height: 17px;
+      animation: fall 3s linear infinite;
+    }
+    @keyframes fall {
+      to {
+        transform: translate(6vw, 110vh) rotate(710deg);
+      }
+    }
+    [hidden] {
+      display: none !important;
+    }
+    iframe {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    #err {
+      white-space: pre-line;
+    }
+    #err:empty {
+      margin: 0;
+    }
+    #fx {
+      padding: 0;
+      accent-color: #ffdc81;
+    }
+    button {
+      min-height: 44px;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    input {
+      min-width: 0;
+    }
+    .felt {
+      padding: 10px;
+      border-radius: 22px;
+      background: radial-gradient(ellipse at top, #117555, #063a30);
+      border: 4px double #dbbb65;
+    }
+    .seats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+      gap: 9px;
+      margin: 8px 0;
+    }
+    .seat {
+      min-width: 0;
+      background: #032b25bb;
+      border: 1px solid #ffffff36;
+      border-radius: 14px;
+      padding: 9px;
+    }
+    .seat.active {
+      border: 2px solid #ffdc81;
+      background: #104b37;
+      box-shadow: 0 0 14px #ffda8050;
+    }
+    .seat b {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .seat em {
+      font-style: normal;
+      color: #ffde8a;
+      white-space: nowrap;
+    }
+    .seat small {
+      color: #d4ede4;
+    }
+    .hand {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin: 8px 0;
+      perspective: 700px;
+    }
+    .pc {
+      width: clamp(52px, 13vw, 68px);
+      aspect-ratio: 5/7;
+      border-radius: 7px;
+      position: relative;
+      box-shadow: 0 3px 6px #0005;
+      background: #fffdf6;
+      color: #11152a;
+      display: grid;
+      place-items: center;
+      font-family: Georgia, serif;
+      line-height: 1;
+      overflow: hidden;
+    }
+    .pc.red {
+      color: #b51a36;
+    }
+    .pc i {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      font: bold 13px/1 Georgia;
+      white-space: pre;
+      text-align: center;
+    }
+    .pc i:last-child {
+      inset: auto 4px 4px auto;
+      transform: rotate(180deg);
+    }
+    .pc span {
+      font-size: 25px;
+    }
+    .pc.court span {
+      font-size: 29px;
+      color: inherit;
+      text-shadow: 1px 1px #e6af41;
+    }
+    .pc.back,
+    .flip:after {
+      background: repeating-linear-gradient(45deg, #39326b 0 3px, #8361ad 3px 5px);
+      border: 4px solid ivory;
+      outline: 1px solid #e6c46b;
+      outline-offset: -7px;
+    }
+    .deal {
+      animation: deal 0.22s both;
+    }
+    .flip {
+      animation: flip 0.38s both;
+    }
+    .flip:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      animation: hideBack 0.38s step-end forwards;
+    }
+    @keyframes hideBack {
+      50%,
+      100% {
+        opacity: 0;
+      }
+    }
+    @keyframes flip {
+      0% {
+        transform: rotateY(-180deg);
+      }
+      100% {
+        transform: rotateY(0);
+      }
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    .controls button {
+      margin: 0;
+    }
+    .felt .chip {
+      width: clamp(40px, 11vw, 56px);
+      height: clamp(40px, 11vw, 56px);
+      margin: 2px;
+      min-height: 40px;
+      font-size: 14px;
+    }
+    .felt .win {
+      font-size: 23px;
+      margin-top: 8px;
+    }
+    .flag {
+      height: clamp(115px, 30vw, 190px);
+      width: 100%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+      }
+      .flip:after {
+        display: none;
+      }
+    }
+
+    #clock.last:not(.compact) {
+      padding-bottom: 54px;
+    }
+    #clock.last.compact {
+      top: 0;
+      background: #160e26;
+    }
+    #clock div {
+      min-width: 0;
+    }
+    #clock strong {
+      overflow-wrap: normal;
+    }
+    #newyear {
+      overflow: hidden;
+    }
+    #newyear b {
+      z-index: 1;
+    }
+    #toast b {
+      max-width: 95vw;
+    }
+    #pad {
+      scroll-margin-top: 74px;
+    }
+    .pod b {
+      height: auto !important;
+      display: grid;
+      place-items: center;
+    }
+    .pod b:first-child {
+      min-height: 110px;
+    }
+    .pod b:nth-child(2) {
+      min-height: 150px;
+    }
+    .pod b:nth-child(3) {
+      min-height: 82px;
+    }
+    input::placeholder {
+      color: #cdbbdc;
+    }
+    .pc span {
+      font-size: clamp(28px, 6vw, 36px);
+    }
+    .portrait {
+      width: 53%;
+      line-height: 0;
+    }
+    .pc .pips {
+      width: 52%;
+      height: 78%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      place-items: center;
+    }
+    .pips b {
+      font:
+        normal clamp(9px, 2.1vw, 12px)/1 Georgia,
+        serif;
+    }
+    .pc i {
+      font-size: clamp(11px, 2.5vw, 13px);
+      left: 2px;
+      top: 3px;
+    }
+    .pc i:last-child {
+      right: 2px;
+      bottom: 3px;
+    }
+    .pc i,
+    .pips b,
+    .pc span {
+      font-variant-emoji: text;
+    }
+    @keyframes deal {
+      from {
+        transform: translateY(-28px) rotate(12deg);
+        opacity: 0;
+      }
+    }
+    #toast small {
+      display: block;
+      font: 600 clamp(14px, 2.1vw, 22px) system-ui;
+      margin-top: 8px;
+    }
+  </style>
+  <h1>
+    Countdown Chaos
+    <small>5.0</small>
+  </h1>
+  <div id="clock" aria-label="Bis Neujahr in Deutschland">
+    <div>
+      <strong>00</strong>
+      <small>Tage</small>
+    </div>
+    <div>
+      <strong>00</strong>
+      <small>Stunden</small>
+    </div>
+    <div>
+      <strong>00</strong>
+      <small>Minuten</small>
+    </div>
+    <div>
+      <strong id="sec">00</strong>
+      <small>Sekunden</small>
+    </div>
+    <button id="shrink" hidden>Kompakt</button>
+  </div>
+  <div id="newyear" hidden role="status"></div>
+  <div id="toast" role="status" hidden></div>
+  <details>
+    <summary>♫ Musik & Effekte</summary>
+    <button id="start" class="gold">Musik starten</button>
+    <div id="player"></div>
+    <small>
+      Im Spotify-Player auf ▶ tippen. Ohne Anmeldung sind oft nur 30-Sekunden-Vorschauen verfügbar. Ganze
+      Songs können Premium erfordern.
+      <a
+        style="color: #ffdc81"
+        href="https://open.spotify.com/playlist/5DycNt5pkvWWj3kDZ8KETH"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Playlist auf Spotify öffnen
+      </a>
+    </small>
+    <button id="mute">Alles stummschalten</button>
+    <small>Gesamtstumm stoppt den Player. Zum Fortsetzen Spotify erneut öffnen.</small>
+    <p>
+      <label>
+        Effektlautstärke
+        <input type="range" id="fx" value="45" />
+      </label>
+    </p>
+    <button id="effects">Effekte stummschalten</button>
+  </details>
+  <p id="err" role="alert"></p>
+  <button id="retry" hidden onclick="location.reload()">Erneut versuchen</button>
+  <section id="login" hidden>
+    <input aria-label="Spitzname" id="nick" maxlength="24" placeholder="Spitzname" />
+    <button id="create" class="gold">Spiel erstellen</button>
+    <input aria-label="Raumcode" id="code" maxlength="6" inputmode="numeric" placeholder="Raumcode" />
+    <button id="join">Beitreten</button>
+  </section>
+  <main id="g">Verbinde …</main>
+  <script>
+    function retryMessage(t) {
+      document.getElementById("err").textContent = t;
+      document.getElementById("retry").hidden = false;
+      if (document.getElementById("g").textContent.trim() === "Verbinde …")
+        document.getElementById("g").textContent = "";
+    }
+    window.connectTimer = setTimeout(
+      () => retryMessage("Verbindung dauert zu lange. Prüfe dein Internet und versuche es erneut."),
+      12000,
+    );
+  </script>
+  <script type="module">
+    const base = "https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+    async function launch() {
+      const $ = (id) => document.getElementById(id),
+        g = $("g");
+      let me,
+        c,
+        r,
+        off,
+        offset = 0,
+        busy = false,
+        local = false,
+        sending = false,
+        last = "",
+        audio,
+        master;
+      let stake = {},
+        online = false,
+        disconnectTimer;
+      // Vorgaben für die Lobby
+      const cfg = { m: 0, l: 3, n: 15, t: 30, chips: 1000 };
+      const modes = [
+        "👀 Wer würde eher?",
+        "🎯 Schätzduell",
+        "🤫 Ich hab noch nie",
+        "🎉 Partyduell",
+        "🔥 Wahrheit oder Pflicht",
+        "🕵️ Imposter",
+        "♠ Blackjack",
+        "☝ Finger Chooser",
+      ];
+      const pick = (a) => a[Math.floor(Math.random() * a.length)],
+        keys = Object.keys,
+        now = () => Date.now() + offset;
+      const R = (p = "") => ref(db, "cc3Rooms/" + c + p),
+        host = () => r?.host === me,
+        N = (i) => r.members[i]?.name || "Gast";
+      function el(p, t, v = "", cl = "") {
+        let e = document.createElement(t);
+        e.textContent = v;
+        e.className = cl;
+        p.append(e);
+        return e;
+      }
+      const btn = (p, t, f, cl) => {
+        let b = el(p, "button", t, cl);
+        b.onclick = f;
+        return b;
+      };
+      function fail(e) {
+        $("err").textContent = e.message || String(e);
+      }
+      async function run(f) {
+        if (busy) return;
+        busy = true;
+        fail("");
+        try {
+          await f();
+        } catch (e) {
+          fail(e);
+        } finally {
+          busy = false;
+        }
+      }
+      let masterMuted = localStorage.ccMute === "1",
+        effectsOff = localStorage.effectsOff === "1";
+      const fx = $("fx"),
+        player = $("player"),
+        start = $("start");
+      fx.value = localStorage.fx ?? 45;
+      fx.oninput = () => (localStorage.fx = fx.value);
+      function soundUI() {
+        $("mute").textContent = masterMuted ? "Gesamten Ton freigeben" : "Alles stummschalten";
+        $("effects").textContent = effectsOff ? "Effekte einschalten" : "Effekte stummschalten";
+        if (master) master.gain.value = masterMuted || effectsOff ? 0 : 1;
+        start.disabled = masterMuted;
+        if (masterMuted) {
+          player.replaceChildren();
+          start.hidden = false;
+        }
+        localStorage.ccMute = +masterMuted;
+        localStorage.effectsOff = +effectsOff;
+      }
+      $("effects").onclick = () => {
+        effectsOff = !effectsOff;
+        soundUI();
+      };
+      $("mute").onclick = () => {
+        masterMuted = !masterMuted;
+        soundUI();
+      };
+      start.onclick = () => {
+        if (masterMuted) return;
+        let frame = el(player, "iframe");
+        frame.title = "Spotify · Silvesterplaylist";
+        frame.height = "352";
+        frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+        frame.src = "https://open.spotify.com/embed/playlist/5DycNt5pkvWWj3kDZ8KETH";
+        start.hidden = true;
+      };
+      soundUI();
+      function tone(h, d = 0.09) {
+        if (!audio || masterMuted || effectsOff || !+fx.value) return;
+        let o = audio.createOscillator(),
+          v = audio.createGain(),
+          t = audio.currentTime;
+        o.frequency.value = h;
+        v.gain.setValueAtTime(+fx.value / 700, t);
+        v.gain.exponentialRampToValueAtTime(0.00001, t + d);
+        o.connect(v).connect(master);
+        o.start();
+        o.stop(t + d);
+      }
+      document.addEventListener(
+        "click",
+        (e) => {
+          try {
+            if (!audio) {
+              audio = new AudioContext();
+              master = audio.createGain();
+              master.connect(audio.destination);
+              soundUI();
+            }
+            audio.resume().catch(() => {});
+            if (e.target.closest("button")) tone(520);
+          } catch {}
+        },
+        true,
+      );
+
+      let toastTimeout, toastKey;
+      function showDrinkPopup(names, key) {
+        if (toastKey === key || !names?.length) return;
+        toastKey = key;
+        let box = $("toast");
+        box.replaceChildren();
+        let message = el(box, "b", names.join(" & ") + " · Lust auf einen Schluck? 🥤");
+        el(message, "small", "Freiwillig · alkoholfrei");
+        box.hidden = false;
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => (box.hidden = true), 1700);
+      }
+      let epoch,
+        lastTick = -1,
+        smallFinal = false,
+        celebrated = 0;
+      // In Berlin ist am 1. Januar Mitternacht gleich 23 Uhr UTC am Vortag.
+      function newYear(t) {
+        let y = new Date(t + 3600000).getUTCFullYear();
+        let jan = Date.UTC(y, 0, 1) - 3600000;
+        return t < jan + 12000 ? jan : Date.UTC(y + 1, 0, 1) - 3600000;
+      }
+      function countdown() {
+        const t = now(),
+          clock = $("clock");
+        if (!epoch || t > epoch + 12000) epoch = newYear(t);
+        let d = Math.max(0, Math.ceil((epoch - t) / 1000));
+        if (lastTick === d) return;
+        lastTick = d;
+        let end = d <= 60 && d > 0;
+        let entering = end && !clock.classList.contains("last");
+        clock.classList.toggle("last", end);
+        clock.classList.toggle("compact", end && smallFinal);
+        $("shrink").hidden = !end;
+        if (entering && !smallFinal) clock.scrollIntoView({ block: "start" });
+        let val = [
+          Math.floor(d / 86400),
+          Math.floor(d / 3600) % 24,
+          Math.floor(d / 60) % 60,
+          end ? d : d % 60,
+        ];
+        clock.querySelectorAll("strong").forEach((a, i) => (a.textContent = String(val[i]).padStart(2, "0")));
+        let sec = $("sec");
+        sec.classList.remove("tick");
+        void sec.offsetWidth;
+        sec.classList.add("tick");
+        if (!d && celebrated !== epoch) {
+          celebrated = epoch;
+          let b = $("newyear");
+          b.hidden = false;
+          b.replaceChildren();
+          el(b, "b", "Frohes neues Jahr! 🎉");
+          for (let i = 0; i < 60; i++) {
+            let f = el(b, "i");
+            f.style.left = Math.random() * 96 + "%";
+            f.style.background = "hsl(" + i * 39 + " 96% 65%)";
+            f.style.animationDelay = -Math.random() * 3 + "s";
+          }
+          tone(880, 0.6);
+          setTimeout(() => {
+            b.hidden = true;
+            b.replaceChildren();
+          }, 6500);
+        }
+      }
+      $("shrink").onclick = () => {
+        smallFinal = !smallFinal;
+        $("shrink").textContent = smallFinal ? "Groß" : "Kompakt";
+        lastTick = -1;
+        countdown();
+      };
+      countdown();
+      setInterval(countdown, 200);
+
+      const [
+        { initializeApp },
+        { getAuth, signInAnonymously },
+        { getDatabase, ref, get, set, update, onValue },
+      ] = await Promise.all(["app", "auth", "database"].map((k) => import(base + k + ".js")));
+      const app = initializeApp({
+        apiKey: "AIzaSyCHYR54dACEwClcTj2WRL4zRxKMqofX1YA",
+        authDomain: "countdown-chaos.firebaseapp.com",
+        databaseURL: "https://countdown-chaos-default-rtdb.firebaseio.com",
+        projectId: "countdown-chaos",
+        storageBucket: "countdown-chaos.firebasestorage.app",
+        messagingSenderId: "538626032695",
+        appId: "1:538626032695:web:a7217d42aab9507c36abb2",
+      });
+      const db = getDatabase(app);
+      onValue(ref(db, ".info/serverTimeOffset"), (x) => (offset = x.val() || 0));
+      onValue(ref(db, ".info/connected"), (snap) => {
+        online = !!snap.val();
+        clearTimeout(disconnectTimer);
+        if (online && me) {
+          clearTimeout(window.connectTimer);
+          $("retry").hidden = true;
+          fail("");
+        } else if (!online)
+          disconnectTimer = setTimeout(
+            () => retryMessage("Verbindung unterbrochen. Versuche, dich wieder zu verbinden …"),
+            4500,
+          );
+      });
+      function watch() {
+        localStorage.cc4 = c;
+        $("login").hidden = true;
+        off = onValue(
+          R(),
+          (x) => {
+            r = x.val();
+            if (!r || !r.members?.[me]) return exit();
+            if (!local) draw();
+          },
+          (e) => {
+            exit();
+            retryMessage("Raum nicht erreichbar. Bitte erneut beitreten.");
+          },
+        );
+      }
+      function exit() {
+        $("toast").hidden = true;
+        document.body.classList.remove("playing");
+        off?.();
+        r = null;
+        local = false;
+        delete localStorage.cc4;
+        g.replaceChildren();
+        $("login").hidden = false;
+      }
+      async function enter(make) {
+        let n = $("nick").value.trim();
+        if (!online) throw Error("Bitte warte kurz auf die Verbindung.");
+        if (!n) throw Error("Name fehlt");
+        if (make) {
+          for (let i = 0; i < 8; i++) {
+            c = String(100000 + Math.floor(Math.random() * 900000));
+            if (!(await get(R())).exists()) break;
+            if (i === 7) throw Error("Bitte versuche es noch einmal.");
+          }
+          await set(R(), {
+            host: me,
+            members: { [me]: { name: n } },
+            state: { phase: "lobby", serial: 0, round: 0 },
+          });
+        } else {
+          c = $("code").value.trim();
+          if (!/^\d{6}$/.test(c)) throw Error("Sechs Ziffern eingeben");
+          let a = (await get(R())).val();
+          if (!a) throw Error("Raum fehlt");
+          if (!a.members[me]) {
+            if (a.state.phase !== "lobby" || keys(a.members).length >= 12)
+              throw Error("Partie läuft oder Raum voll");
+            if (Object.values(a.members).some((x) => x.name === n)) throw Error("Name vergeben");
+            await set(R("/members/" + me), { name: n });
+          }
+        }
+        watch();
+      }
+      $("create").onclick = () => run(() => enter(true));
+      $("join").onclick = () => run(() => enter(false));
+      async function boot() {
+        const auth = getAuth(app);
+        await auth.authStateReady();
+        me = (auth.currentUser?.isAnonymous ? auth.currentUser : (await signInAnonymously(auth)).user).uid;
+        if (online) {
+          clearTimeout(window.connectTimer);
+          $("retry").hidden = true;
+          fail("");
+        }
+        g.replaceChildren();
+        $("login").hidden = false;
+        c = localStorage.cc4;
+        if (c)
+          try {
+            if ((await get(R())).val()?.members?.[me]) watch();
+          } catch {
+            delete localStorage.cc4;
+          }
+      }
+      boot().catch((e) => {
+        clearTimeout(window.connectTimer);
+        retryMessage("Anmeldung fehlgeschlagen. Prüfe deine Verbindung. " + (e.code || ""));
+      });
+      const split = (x) => x.split("|");
+      const texts = [
+        [
+          "beim Karaoke den Text erfinden|um Mitternacht schlafen|die eigene Überraschung verraten",
+          "ein Date doppelt buchen|eine Story nur für eine Person posten|einen Korb als Kompliment verstehen",
+          "nach einem Date schon Hochzeitsorte googeln|dem Ex einen Song widmen|auf einer Hochzeit den DJ anflirten",
+          "mit dem Ex des besten Freundes flirten|zwei Leuten denselben Anmachspruch schicken|jemanden aus der Runde küssen und es morgen bereuen|einen Crush mit einem angeblich zufälligen Treffen überraschen|nach einem Korb behaupten, es war eine Wette|die eigene Situationship hier verleugnen",
+        ],
+        [
+          "eine Ausrede erfunden|eine Nachricht falsch verschickt|einen Geburtstag vergessen",
+          "ein Date vorzeitig beendet|eine Nachricht absichtlich ungelesen gelassen|für einen Crush einen Umweg gemacht",
+          "aus Eifersucht eine Story gepostet|einen Korb verschwiegen|einen Ex vermisst",
+          "mit jemandem hier geflirtet|zwei Dates am selben Tag gehabt|einem Ex geschrieben und es sofort bereut|einen Kuss mit jemandem hier in Gedanken durchgespielt|einen Freund mit einem Date angelogen",
+        ],
+      ];
+      // Vier Stufen pro Liste. Höhere Stufen enthalten auch die vorherigen Karten.
+      // Wahrheit – Locker, Mutig, Eskalation, Endstufe
+      const truth = [
+        [
+          "Welchen Song kannst du peinlich gut auswendig?",
+          "Was war das Dümmste, das du je für ein gutes Foto gemacht hast?",
+          "Bei welchem Spiel wirst du ein richtig schlechter Verlierer?",
+          "Welche Ausrede benutzt du, wenn du früher von einer Party abhauen willst?",
+          "Welche Kleinigkeit macht dich sofort zum Fan von jemandem?",
+          "Welche Nachricht hast du schon mal in den komplett falschen Chat geschickt?",
+          "Welchen Spitznamen würdest du am liebsten aus der Geschichte streichen?",
+          "Was war dein peinlichster Auftritt auf einer Tanzfläche?",
+          "Welche Person hier hat dich beim Kennenlernen am meisten überrascht?",
+          "Welche Story erzählst du jedes Mal ein bisschen dramatischer?",
+          "Was ist das Lächerlichste, das du je für Glück gehalten hast?",
+          "Wofür hast du zuletzt völlig unnötig Geld ausgegeben?",
+          "Was würdest du tun, wenn du eine Stunde lang unsichtbar auf dieser Party wärst?",
+          "Welche Modetrends von früher bereust du persönlich?",
+          "Bei welchem Film musstest du unerwartet heulen?",
+          "Wen würdest du hier als Erstes für ein Karaoke-Duett wählen und warum?",
+          "Welche Angewohnheit hast du von deinen Eltern übernommen?",
+          "Was war der schlechteste Ratschlag, den du selbst gegeben hast?",
+          "Was ist der albernste Grund, aus dem du zu spät gekommen bist?",
+          "Welches Essen verteidigst du gegen jeden hier?",
+          "Was ist dein größter Fehlkauf für eine Party?",
+          "Welche App würdest du am wenigsten gern auf einem Beamer öffnen?",
+          "Was war die größte Panne bei einem Geburtstag?",
+          "Welche Sache hast du jahrelang falsch ausgesprochen?",
+          "Welchen Promi fandest du früher heimlich richtig toll?",
+          "Welches Talent hast du schon mal maßlos übertrieben?",
+          "Was wäre der Titel einer Doku über deinen letzten Samstag?",
+          "Welche völlig harmlose Sache ist dir vor anderen extrem peinlich?",
+          "Wann hast du zuletzt über einen Witz gelacht, den du nicht verstanden hast?",
+          "Welche Kleinigkeit an dir würde ein Mitbewohner nach drei Tagen verfluchen?",
+          "Was ist das schrägste Kompliment, das du je bekommen hast?",
+          "Welche deiner Sprachnachrichten hätte auch ein einziges Wort sein können?",
+          "Was hast du zuletzt nur gemacht, weil die ganze Gruppe es gemacht hat?",
+          "Welche Sache würdest du als DJ heute sofort verbieten?",
+          "Bei welcher Gelegenheit hast du einer fremden Person zurückgewinkt?",
+          "Was war der seltsamste Ort, an dem du eingeschlafen bist?",
+          "Was würdest du mit einem freien Tag und zehn Euro machen?",
+          "Welche Person hier wäre dein erster Anruf bei einer Autopanne?",
+          "Was war dein unnötigster Streit um Musik?",
+          "Welche Kleinigkeit lässt dich sofort lachen, auch wenn du ernst bleiben musst?",
+          "Welche Sache kannst du schlechter als alle hier glauben?",
+          "Was war deine größte Küchenkatastrophe?",
+          "Was würdest du an deinem letzten Silvester ändern?",
+          "Welche völlig absurde Theorie hast du als Kind geglaubt?",
+          "Wenn dein Handy sprechen könnte, worüber würde es sich beschweren?",
+        ],
+        [
+          "Welche Aktion sollte cool wirken und ging krachend daneben?",
+          "Was war dein schlechtester Versuch, ein Gespräch am Laufen zu halten?",
+          "Wann hast du einen Chat absichtlich viel zu spät geöffnet?",
+          "Welches Outfit hast du nur wegen einer bestimmten Person angezogen?",
+          "Was würdest du bei einem ersten Date niemals bestellen?",
+          "Wann hast du zuletzt eine Story nur für eine einzige Person gepostet?",
+          "Welcher Flirtspruch könnte bei dir wider Erwarten funktionieren?",
+          "Bei wem hier wäre dein erster Eindruck fast ein peinlicher Irrtum geworden?",
+          "Was war der unnötigste Grund, jemanden zu entfolgen?",
+          "Welche harmlose Nachricht hast du gemeinsam mit Freunden komplett zerlegt?",
+          "Wann hast du jemanden mit Fleiß warten lassen und wieso?",
+          "Welche Sache würdest du aus deiner alten Profilbeschreibung löschen?",
+          "Was war das Mutigste, das du aus Nervosität noch durchgezogen hast?",
+          "Was war die schlechteste Überraschung bei einem Treffen?",
+          "Welche kleine Lüge erzählst du beim Kennenlernen manchmal?",
+          "Welche Ausrede für eine Absage hat dir garantiert niemand geglaubt?",
+          "Wann wolltest du jemanden beeindrucken und wurdest komplett ignoriert?",
+          "Was war der seltsamste Anlass für eine spontane Verabredung?",
+          "Bei welchem Hobby hast du für einen Crush Interesse vorgetäuscht?",
+          "Wann hast du ein Kompliment so richtig falsch verstanden?",
+          "Was würdest du tun, wenn dein Crush jetzt vor der Tür stünde?",
+          "Welche Nachricht hast du fünfmal umgeschrieben und dann doch gelöscht?",
+          "Welches Missverständnis hat dich mal in ein ungewolltes Date gebracht?",
+          "Was ist das Kitschigste, das du insgeheim romantisch findest?",
+          "Wer hier wäre der beste Flirtcoach für dich?",
+        ],
+        [
+          "Welche Nachricht würdest du am liebsten zurückholen und warum?",
+          "Was war der Moment, an dem dein schlimmstes Date endgültig gekippt ist?",
+          "Was ist deine eigene größte Red Flag?",
+          "Wie hast du mal versucht, jemanden eifersüchtig zu machen?",
+          "Welche Person hier würdest du am ehesten zu einer Hochzeit als Fake-Date mitnehmen?",
+          "Was war dein peinlichster Versuch, nach einem Korb locker zu wirken?",
+          "Was würdest du jemandem sagen, der dich einfach geghostet hat?",
+          "Welche Ausrede hast du für einen versehentlichen Like auf einem uralten Bild benutzt?",
+          "Was war dein dreistester Versuch, ein zufälliges Treffen zu inszenieren?",
+          "Woran merkt man dir sofort an, dass du jemanden attraktiv findest?",
+          "Wann hast du mal aus purem Stolz auf eine Entschuldigung verzichtet?",
+          "Was war das Unfairste, das du aus Eifersucht gemacht hast?",
+          "Wann hast du ein Treffen abgesagt und fünf Minuten später bereut?",
+          "Welcher deiner Flirts wäre als Screenshot eine absolute Katastrophe?",
+          "Was war die lächerlichste Sache, über die du nach einem Date gegrübelt hast?",
+          "Was war dein miesester Vorwand, um wieder Kontakt aufzunehmen?",
+          "Bei welcher Nachricht hast du so getan, als wärst du schon eingeschlafen?",
+          "Woran hast du gemerkt, dass du selbst das Problem beim Date warst?",
+          "Welche Person aus der Runde könnte dich am schnellsten zum Erröten bringen?",
+          "Was war dein größter Irrtum über eine angeblich eindeutige Anspielung?",
+          "Wen würdest du um Mitternacht gern wiedersehen, ohne Namen zu nennen?",
+          "Welches Gerücht über dich war näher an der Wahrheit, als du zugeben wolltest?",
+          "Wann hast du jemanden vorschnell abserviert?",
+          "Was war der schlimmste Rat deiner Freunde in Sachen Flirten?",
+          "Was würdest du deinem letzten Crush sagen, wenn du garantiert keine Antwort bekommst?",
+        ],
+        [
+          "Wer hier wäre dein gefährlichster Mitbewohner, wenn du dich nicht verlieben willst?",
+          "Wann hast du jemanden hingehalten, weil dir die Aufmerksamkeit gefiel?",
+          "Welche deiner Dating-Regeln brichst du sofort, wenn du jemanden heiß findest?",
+          "Mit welcher billigen Ausrede hast du dich schon mal aus der Verantwortung gezogen?",
+          "Was wäre die brutal ehrliche Überschrift für dein Liebesleben?",
+          "Welche deiner Entscheidungen würde dein bester Freund heute noch als Totalausfall bezeichnen?",
+          "Wann hast du aus Trotz mit jemand anderem geflirtet?",
+          "Was würdest du nach einem Kuss im Freundeskreis am meisten fürchten?",
+          "Wem hast du mal Unrecht getan und dich bis heute nicht entschuldigt? Keine Namen nötig.",
+          "Was war dein erbärmlichster Versuch, eine zweite Chance zu bekommen?",
+          "Bei welcher Kritik an dir tust du so, als wäre sie völlig aus der Luft gegriffen?",
+          "Welche Ausrede eines Ex hast du geglaubt, obwohl alle anderen schon die Augen verdreht haben?",
+          "Was war der größte Mist, den du erzählt hast, um interessant zu wirken?",
+          "Welcher Flirt war dir am nächsten Morgen unfassbar peinlich?",
+          "Was hast du mal aus Angst vor einem Korb komplett versaut?",
+          "Was würdest du deinem Ex nie ins Gesicht sagen, obwohl es stimmt?",
+          "Was ist das Oberflächlichste, weshalb du jemanden abgelehnt hast?",
+          "Welche dumme Entscheidung würdest du bei einem bestimmten Lächeln sofort wieder treffen?",
+          "Welche deiner angeblich hohen Ansprüche erfüllst du selbst überhaupt nicht?",
+          "Wann hattest du gleichzeitig Interesse an zwei Menschen und wie ging es aus?",
+          "Was wäre dein ehrlichster Grund, einen Ex zurückzunehmen?",
+          "Welche Person hier könnte dein Pokerface bei einem heimlichen Crush am besten knacken?",
+          "Was wäre dein vernichtendstes Urteil über dich als Date?",
+          "Was würdest du tun, wenn zwei Leute aus dieser Runde dich gleichzeitig um ein Date bitten?",
+          "Welche peinliche Aktion hast du als Witz verkauft, obwohl du es ernst gemeint hast?",
+        ],
+      ];
+      // Pflicht – dieselben vier Stufen
+      const dare = [
+        [
+          "Erfinde einen Trinkspruch, der sich auf Silvester reimt.",
+          "Mach zehn Sekunden lang einen dramatischen Auftritt auf der Tanzfläche.",
+          "Kündige den Gastgeber wie einen Boxweltmeister an.",
+          "Beschreibe dein Jahr mit genau drei Geräuschen.",
+          "Sag der Person links von dir ein unerwartetes Kompliment.",
+          "Erkläre die Party in der Stimme einer Navi-App.",
+          "Erfinde einen neuen Handschlag und zeig ihn in Zeitlupe.",
+          "Spiele einen Songtitel vor, bis jemand ihn errät.",
+          "Stell das Gruppenfoto als Standbild allein nach.",
+          "Lies die Uhrzeit wie eine Eilmeldung vor.",
+          "Mach einen Wetterbericht über die Stimmung im Raum.",
+          "Zeige drei Gesichtsausdrücke beim Öffnen eines schlechten Geschenks.",
+          "Halte zehn Sekunden lang eine Dankesrede für den besten Snack.",
+          "Mach eine Sportreportage über die nächste harmlose Bewegung im Raum.",
+          "Sprich einen Satz in drei verschiedenen Stimmungen.",
+          "Eröffne eine fiktive Preisverleihung für den besten Tanzmove.",
+          "Zeig deinen typischen Blick, wenn du eine Rechnung bekommst.",
+          "Denk dir einen Bandnamen für eure Gruppe aus und stell die Tour vor.",
+          "Erkläre einem Alien in einem Satz, warum wir Silvester feiern.",
+          "Wähle einen Gegenstand und beschreibe ihn ohne seinen Namen und seine Farbe.",
+          "Sag dreimal schnell „Zehn zahme Ziegen ziehen zum Zelt“.",
+          "Zeig, wie du morgens auf den dritten Wecker reagierst.",
+          "Summe den Refrain eines Songs deiner Wahl.",
+          "Mach ein berühmtes Filmplakat als Pose nach.",
+          "Stell deine Lieblingspizza als Kandidatin einer Talentshow vor.",
+          "Erfinde eine Schlagzeile über diesen Abend.",
+          "Erzähle in zehn Sekunden eine Geschichte mit Taxi, Glitzer und Ketchup.",
+          "Zeig den Unterschied zwischen deinem echten und deinem gestellten Fotolächeln.",
+          "Mach einen Countdown rückwärts von zehn und ersetze jede gerade Zahl durch einen Klatscher.",
+          "Erfinde ein Motto für das nächste Jahr, das auf deinen Namen passt.",
+          "Spiele pantomimisch einen verlorenen Schlüsselbund und die verzweifelte Suche.",
+          "Nenne fünf Dinge, die niemals auf eine Pizza gehören.",
+          "Verwandle den Namen der Person rechts von dir in einen Werbeslogan.",
+          "Beschreibe deinen Lieblingsfilm in fünf Wörtern.",
+          "Tu so, als würdest du ein Feuerwerk dirigieren.",
+          "Erfinde einen kurzen Refrain über das Essen auf dieser Party.",
+          "Stell deinen Stuhl wie eine Luxusimmobilie vor.",
+          "Liefere eine Zeitlupen-Wiederholung deines schönsten Jubels.",
+          "Erkläre in Flüsterstimme, warum die Musik lauter sein sollte.",
+          "Begrüße die Gruppe wie ein Pilot kurz vor dem Abflug.",
+          "Erfinde eine Auszeichnung für jede Seite des Tisches.",
+          "Zeig ohne Worte, wie es ist, auf den letzten Bus zu warten.",
+          "Zähle von fünf herunter und zieh dabei fünf verschiedene Grimassen.",
+          "Erfinde einen Cocktailnamen für die Farbe deines Outfits.",
+          "Spiele in fünf Sekunden alle vier Jahreszeiten.",
+        ],
+        [
+          "Mach deinen besten Blick für ein übertrieben selbstbewusstes Profilbild.",
+          "Verkaufe der Gruppe deinen schlechtesten Tanzmove als neuen Trend.",
+          "Sprich eine fiktive Nachricht nach dem ersten Date ein, ohne sie aufzunehmen.",
+          "Mach einen Flirtspruch mit dem Wort „Parkautomat“.",
+          "Spiele die Begegnung mit deinem Crush an einem Bad-Hair-Day.",
+          "Lass die Runde ein Wort wählen und bau es in ein Liebesgedicht ein.",
+          "Mach eine Dating-App-Werbung für dein eigenes Sofa.",
+          "Erfinde die schlechteste Ausrede für drei Stunden Verspätung.",
+          "Sag „Ich bin gleich da“ so, dass alle wissen, du liegst noch im Bett.",
+          "Stelle deinen ersten Schultag als Realityshow vor.",
+          "Mach eine Oscar-Rede für die Person, die am besten zu spät kommt.",
+          "Zeige einen Laufsteg-Auftritt mit imaginärem Gegenwind.",
+          "Erkläre dein Outfit wie ein völlig überforderter Modedesigner.",
+          "Sag einen kitschigen Satz und halte dabei ein ernstes Gesicht.",
+          "Verwandle das letzte Wort der Gruppe in einen schlechten Rap.",
+          "Spiele die Reaktion auf einen Like von vor fünf Jahren.",
+          "Erfinde drei schlechte Gründe, mit dir auszugehen.",
+          "Halte einen Wahlkampfauftritt für dich als Partypräsident.",
+          "Mach die dramatischste Begrüßung für eine imaginäre Lieferung.",
+          "Erfinde eine peinliche Kontaktanzeige für dein Zukunfts-Ich.",
+          "Antworte auf eine erfundene Liebeserklärung nur in Fragen.",
+          "Erzähle eine erfundene Kennenlerngeschichte mit einem Einkaufswagen.",
+          "Stell einen misslungenen Versuch nach, lässig an einer Wand zu lehnen.",
+          "Lies eine fiktive Chatnachricht mit allen Satzzeichen vor.",
+          "Erfinde einen Songtitel für deinen peinlichsten Moment.",
+        ],
+        [
+          "Spiele beide Seiten eines Dates, bei dem niemand die Rechnung übernehmen will.",
+          "Mach eine Trennungsrede an deine schlimmste Angewohnheit.",
+          "Halte eine Pressekonferenz zu deinem größten Flirt-Fail.",
+          "Sprich wie ein Realitystar über den Verrat am letzten Stück Pizza.",
+          "Lass die Gruppe ein harmloses Thema wählen und verteidige es völlig übertrieben.",
+          "Spiele eine Begegnung mit deinem Ex in einer viel zu langsamen Aufzugfahrt.",
+          "Sag einen Anmachspruch und gib dir selbst den trockensten Korb.",
+          "Entschuldige dich theatralisch bei deinem eigenen Spiegelbild.",
+          "Zeig deine Reaktion, wenn dein Crush dich beim Namen eines anderen nennt.",
+          "Erfinde ein Dating-Profil, das nur deine chaotischen Seiten zeigt.",
+          "Halte eine Grabrede auf deine letzte Ausrede.",
+          "Mach eine dramatische Ansage an einen imaginären Konkurrenten beim Flirten.",
+          "Bitte die Gruppe in einer übertriebenen Rede um eine zweite Chance für deinen Tanz.",
+          "Spiele vor, wie du nach einem peinlichen Versprecher unauffällig verschwinden willst.",
+          "Lies einen erfundenen Liebesbrief in der Stimme eines Fußballkommentators.",
+          "Fasse deine letzte peinliche Situation als Clickbait-Titel zusammen.",
+          "Mach ein Bewerbungsgespräch für die Rolle als schlechtestes Date.",
+          "Erfinde einen Satz, der gleichzeitig Kompliment und Selbst-Roast ist.",
+          "Führe eine fiktive Debatte zwischen deinem Kopf und deinem Herz.",
+          "Spiele drei Stadien des Wartens auf eine Antwort.",
+          "Bewerte deinen Flirtstil wie einen Restaurantbesuch mit einem Stern.",
+          "Erkläre, warum du bei einer Dating-Show freiwillig aussteigen würdest.",
+          "Beschreibe deine größte Macke als Feature eines neuen Handys.",
+          "Erfinde eine peinliche Anmoderation für deinen Einzug in eine Dating-Villa.",
+          "Spiele deinen inneren Monolog beim ersten Blick auf eine absurde Nachricht.",
+        ],
+        [
+          "Roaste deinen eigenen Flirtstil in drei gnadenlosen Sätzen.",
+          "Halte eine schonungslose Rede über deine größte Red Flag.",
+          "Spiele eine erfundene Sprachnachricht, die du deinem Ex niemals schicken solltest.",
+          "Inszeniere eine völlig misslungene Rückeroberung mit einem peinlichen Werbeslogan.",
+          "Mach einen Trailer über die Katastrophe, die dein Liebesleben wäre.",
+          "Stell dich bei einer Dating-Show vor und nenne zuerst deine drei schlechtesten Eigenschaften.",
+          "Erfinde ein vernichtendes Arbeitszeugnis für dich als Partner.",
+          "Stelle ein Streitgespräch zwischen deinem Ego und deinem gesunden Menschenverstand nach.",
+          "Erkläre der Gruppe wie vor Gericht, warum dein miesester Anmachspruch genial war.",
+          "Spiele ein Date, bei dem du in jedem zweiten Satz über dich selbst stolperst.",
+          "Erfinde ein Geständnis aus der Sicht deines peinlichsten Profilbilds.",
+          "Improvisiere eine lächerlich dramatische Entschuldigung für eine gelöschte Nachricht.",
+          "Lass die Runde dir ein Fantasie-Laster geben und gestehe es wie ein Soap-Star.",
+          "Erfinde drei ehrliche Warnhinweise für ein Date mit dir.",
+          "Mach eine fiktive Preisrede für den größten Selbstbetrug des Jahres.",
+          "Spiele einen Anruf, bei dem du einen Korb kriegst und trotzdem cool wirken willst.",
+          "Sag einen Flirtspruch wie ein verzweifelter Verkäufer zehn Sekunden vor Ladenschluss.",
+          "Präsentiere eine öffentliche Richtigstellung zu deinem angeblich perfekten Geschmack.",
+          "Spiele das peinliche Wiedersehen mit zwei erfundenen Dates am selben Tisch.",
+          "Halte einen kurzen Vortrag darüber, warum dein Ex einen Orden verdient hätte.",
+          "Erfinde die schlimmste erste Nachricht und kommentiere sie als entsetzter Flirtcoach.",
+          "Gib deinem eigenen Outfit eine bissige Bewertung wie in einer Castingshow.",
+          "Erfinde ein Dating-Profil, das mit „Meine Freunde haben mich gewarnt“ endet.",
+          "Mach eine fiktive Siegesrede, weil du es einen Tag ohne peinliche Nachricht geschafft hast.",
+          "Inszeniere den Moment, in dem du merkst, dass du in deiner eigenen Story der Idiot bist.",
+        ],
+      ];
+      // Flaggen – Ländercodes nach ISO 3166-1 alpha-2, klein geschrieben
+      const flags = [
+        [
+          "de",
+          "fr",
+          "it",
+          "jp",
+          "us",
+          "ca",
+          "es",
+          "br",
+          "gb",
+          "au",
+          "nl",
+          "se",
+          "ch",
+          "at",
+          "be",
+          "dk",
+          "gr",
+          "pt",
+          "tr",
+          "mx",
+          "cn",
+          "in",
+          "kr",
+          "za",
+          "eg",
+        ],
+        [
+          "ar",
+          "no",
+          "fi",
+          "ie",
+          "pl",
+          "cz",
+          "hu",
+          "ro",
+          "bg",
+          "ua",
+          "hr",
+          "rs",
+          "sk",
+          "si",
+          "th",
+          "id",
+          "vn",
+          "ma",
+          "nz",
+          "is",
+          "pe",
+          "co",
+          "cl",
+          "sa",
+          "il",
+        ],
+        [
+          "kz",
+          "uy",
+          "ci",
+          "td",
+          "lt",
+          "lv",
+          "ee",
+          "ge",
+          "am",
+          "az",
+          "mn",
+          "lk",
+          "np",
+          "pk",
+          "bd",
+          "tn",
+          "ke",
+          "ng",
+          "gh",
+          "sn",
+          "cm",
+          "tz",
+          "ug",
+          "qa",
+          "ae",
+        ],
+        [
+          "bt",
+          "pw",
+          "sz",
+          "bz",
+          "vu",
+          "km",
+          "ki",
+          "tv",
+          "dm",
+          "lc",
+          "sc",
+          "tl",
+          "fj",
+          "sb",
+          "ws",
+          "to",
+          "nr",
+          "mh",
+          "fm",
+          "gd",
+          "kn",
+          "ag",
+          "bb",
+          "sr",
+          "gy",
+        ],
+      ];
+
+      const country = new Intl.DisplayNames(["de"], { type: "region" });
+      const words = split(
+        "Kino|Flughafen|Pizza|Feuerwerk|Schneemann|Karaoke|Döner|Zirkus|Fahrstuhl|Strand|Museum|Supermarkt|Achterbahn|Campingplatz|Bowling|Pinguin|Waschmaschine|Kaktus|Roller|Hamburger|Rakete|Badeente|Disco|Kopfhörer|Koffer|Zauberer|Kaugummi|Fußball|Taschenlampe|Schokolade|Tischtennis|Mikrofon|Zahnbürste|Wasserfall|Popcorn|Wohnwagen|Eisbär|Regenschirm|Einkaufswagen|Spaghetti|Kamera|Schlüssel|Riesenrad|Toaster|Konfetti",
+      );
+      function fresh(s, a) {
+        let old = s.used || [],
+          pool = a.filter((x) => !old.includes(x));
+        if (!pool.length) {
+          pool = a.filter((x) => x !== old.at(-1));
+          old = [];
+        }
+        let v = pick(pool.length ? pool : a);
+        s.used = [...old, v];
+        return v;
+      }
+      function shuffle(a) {
+        for (let j = a.length - 1; j > 0; j--) {
+          let i = Math.floor(Math.random() * (j + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+      function drawDeck(s, key, groups) {
+        let pool = groups.slice(0, s.l).flat();
+        let id = key + s.l;
+        s.decks = { ...s.decks };
+        let cards = [...(s.decks[id] || [])];
+        if (!cards.length) {
+          let easy = groups.slice(0, s.l - 1).flat().length;
+          let top = shuffle(pool.map((_, i) => i).slice(easy));
+          let lower = shuffle(Array.from({ length: easy }, (_, i) => i));
+          while (top.length || lower.length) {
+            let src = top.length && (!lower.length || cards.length % 3 !== 2) ? top : lower;
+            cards.push(src.pop());
+          }
+          if (cards[0] === s.lastCards?.[id] && cards.length > 1) cards.push(cards.shift());
+        }
+        // Bei einem Stapelwechsel erst bisher unbenutzte Karten dieser Partie ziehen.
+        const seen = s.seen?.[id] || [];
+        const pos = cards.findIndex((x) => !seen.includes(x));
+        const n = cards.splice(Math.max(pos, 0), 1)[0];
+        s.seen = { ...s.seen, [id]: [...seen, n] };
+        s.decks[id] = cards;
+        s.lastCards = { ...s.lastCards, [id]: n };
+        return pool[n];
+      }
+      function question(s, k) {
+        if (k === 2 || k === 3) return drawDeck(s, k === 2 ? "truth" : "dare", k === 2 ? truth : dare);
+        return fresh(s, split(texts[k][s.l - 1]));
+      }
+      const put = (s) => set(R("/state"), s);
+      function input(s, step, list, sec, secret = {}) {
+        let serial = s.serial + 1;
+        return update(ref(db), {
+          ["cc3Rooms/" + c + "/state"]: {
+            ...s,
+            phase: "input",
+            serial,
+            step,
+            waiting: list,
+            deadline: now() + sec * 1000,
+          },
+          ["cc3Secret/" + c + "/" + serial]: { ...secret, step },
+        });
+      }
+      async function next(s) {
+        if (s.round >= s.n) return put({ ...s, phase: "final" });
+        let { m, all, l, t } = s;
+        s = {
+          ...s,
+          drink: null,
+          round: s.round + 1,
+          rows: null,
+          title: null,
+          hints: null,
+          flag: null,
+          choices: null,
+        };
+        if (m === 4) {
+          s.who = pick(all.filter((i) => i !== s.who));
+          return input(s, "choose", [s.who], 86400);
+        }
+        if (m === 5) {
+          let word = fresh(s, words),
+            spy = pick(all),
+            roles = {};
+          for (let i of all) roles[i] = i === spy ? "Du bist der Imposter" : "Dein Wort · " + word;
+          s.role = s.serial + 1;
+          await set(ref(db, "cc3Roles/" + c + "/" + s.role), roles);
+          return input(s, "hint", all, 86400, { spy, word });
+        }
+        if (m === 6) {
+          let live = all.filter((i) => s.scores[i] >= 1);
+          if (!live.length) return put({ ...s, phase: "final" });
+          return input({ ...s, bet: null, hands: null, dealer: null }, "bet", live, t);
+        }
+        let answer = "";
+        if (m === 1) {
+          if (s.round % 2) {
+            let a = flags.flat(),
+              f = drawDeck(s, "flag", flags);
+            s.flag = f;
+            answer = country.of(f.toUpperCase());
+            let options = new Set([answer]);
+            while (options.size < 4) options.add(country.of(pick(a).toUpperCase()));
+            s.choices = shuffle([...options]);
+            s.q = "Zu welchem Land gehört diese Flagge?";
+          } else {
+            let x = 2 + Math.floor(Math.random() * 8 * l),
+              y = 3 + Math.floor(Math.random() * 7 * l);
+            let puzzles = [
+              ["Wie viele Sekunden dauern " + x + " Songs à " + y + " Minuten?", x * y * 60],
+              [
+                "Wie viele Minuten bleiben von 23:" +
+                  String(y).padStart(2, "0") +
+                  " bis 0:" +
+                  String(x).padStart(2, "0") +
+                  " Uhr?",
+                60 - y + x,
+              ],
+              [
+                "Wie oft klirren die Gläser, wenn " + x + " Leute einmal mit jedem anstoßen?",
+                (x * (x - 1)) / 2,
+              ],
+              [
+                "Wie viele Stücke bleiben, wenn " +
+                  x +
+                  " Pizzen mit je 8 Stücken geteilt und " +
+                  (y % 16) +
+                  " Stücke gegessen werden?",
+                8 * x - (y % 16),
+              ],
+            ];
+            let p = pick(puzzles.slice(0, l));
+            s.q = p[0];
+            answer = p[1];
+          }
+        } else if (m === 2) s.q = "Ich hab noch nie " + question(s, 1) + ".";
+        else s.q = "Wer würde eher " + question(s, 0) + "?";
+        return input(s, "ask", all, t, { answer });
+      }
+      function begin() {
+        let all = keys(r.members),
+          m = cfg.m;
+        if (m === 7) return finger();
+        if (all.length < (m === 5 ? 3 : 2))
+          throw Error(m === 5 ? "Mindestens drei Spieler" : "Mindestens zwei Spieler");
+        return next({
+          ...cfg,
+          decks: r.state.decks || {},
+          lastCards: r.state.lastCards || {},
+          n: m === 5 ? 1 : cfg.n,
+          serial: r.state.serial,
+          round: 0,
+          all,
+          roster: Object.fromEntries(all.map((i) => [i, true])),
+          scores: Object.fromEntries(all.map((i) => [i, m === 6 ? cfg.chips : 0])),
+        });
+      }
+      async function send(v) {
+        let s = r.state;
+        if (sending || s.phase !== "input" || !s.waiting.includes(me) || r.done?.[s.serial]?.[me]) return;
+        sending = true;
+        try {
+          await update(ref(db), {
+            ["cc3Answers/" + c + "/" + s.serial + "/" + me]: v,
+            ["cc3Rooms/" + c + "/done/" + s.serial + "/" + me]: true,
+          });
+        } catch (e) {
+          fail(e);
+        } finally {
+          sending = false;
+        }
+      }
+      function result(s, title, rows = []) {
+        return put({ ...s, phase: "result", title, rows, deadline: now() + 10000 });
+      }
+      const value = (h) => {
+        let v = 0,
+          a = 0;
+        for (let x of h) {
+          let n = (x % 13) + 1;
+          v += Math.min(n, 10);
+          if (n === 1) a++;
+        }
+        return a && v <= 11 ? v + 10 : v;
+      };
+      const natural = (h) => h.length === 2 && value(h) === 21;
+      // Nettogewinn in Spielchips. Der Einsatz wurde vorher nicht abgezogen.
+      function settle(h, d, b) {
+        const x = value(h),
+          y = value(d);
+        if (x > 21) return -b;
+        if (natural(d)) return natural(h) ? 0 : -b;
+        if (natural(h)) return b * 1.5;
+        if (y > 21 || x > y) return b;
+        return x === y ? 0 : -b;
+      }
+      function blackjack(s, a, z) {
+        let deck = z.deck,
+          queue = s.queue || [];
+        if (s.step === "bet") {
+          deck = shuffle(Array.from({ length: 312 }, (_, i) => i % 52));
+          s.bet = {};
+          s.hands = {};
+          s.dealer = [deck.pop()];
+          z.hole = deck.pop();
+          queue = s.waiting.filter((i) => Number.isSafeInteger(a[i]) && a[i] > 0 && a[i] <= s.scores[i]);
+          if (!queue.length) return result({ ...s, dealer: null, hands: null }, "Keine Einsätze");
+          for (let i of queue) {
+            s.bet[i] = a[i];
+            s.hands[i] = [deck.pop(), deck.pop()];
+          }
+        } else {
+          let i = queue[0];
+          if (a[i] === "hit") s.hands[i].push(deck.pop());
+          else queue.shift();
+        }
+        let d = [s.dealer[0], z.hole];
+        queue = queue.filter((i) => value(s.hands[i]) < 21);
+        if (queue.length && !natural(d))
+          return input({ ...s, queue }, "play", [queue[0]], s.t, { deck, hole: z.hole });
+        while (value(d) < 17) d.push(deck.pop());
+        s.dealer = d;
+        s.queue = null;
+        let loss = 0,
+          losers = [],
+          rows = [];
+        for (let i of keys(s.bet)) {
+          let h = s.hands[i],
+            delta = settle(h, d, s.bet[i]);
+          s.scores[i] += delta;
+          rows.push(
+            N(i) +
+              " · " +
+              (natural(h) ? "Blackjack · " : "") +
+              (delta > 0 ? "+" : "") +
+              delta.toLocaleString("de-DE") +
+              " Chips",
+          );
+          if (delta < loss) {
+            loss = delta;
+            losers = [i];
+          } else if (delta === loss && loss < 0) losers.push(i);
+        }
+        return result({ ...s, drink: losers.map(N) }, "Dealer · " + value(d), rows);
+      }
+
+      async function grade(old) {
+        let s = structuredClone(old),
+          { step, m, all, scores, who, serial } = s;
+        let a = (await get(ref(db, "cc3Answers/" + c + "/" + serial))).val() || {};
+        let z = (await get(ref(db, "cc3Secret/" + c + "/" + serial))).val();
+        if (m === 6) return blackjack(s, a, z);
+        if (m === 4) {
+          if (step === "choose" && ["T", "D"].includes(a[who])) {
+            s.q = (a[who] === "T" ? "Wahrheit · " : "Pflicht · ") + question(s, a[who] === "T" ? 2 : 3);
+            return input(s, "task", [who], 86400);
+          }
+          if (step === "task" && a[who] === "ok") scores[who] += 2;
+          return next(s);
+        }
+        if (step === "hint") {
+          s.hints = all.map((i) => N(i) + " · " + (a[i] && a[i] !== "-" ? a[i] : "–"));
+          return input(s, "spy", all, 86400, z);
+        }
+        let rows = all.map((i) => N(i) + " · " + (a[i] === undefined || a[i] === "-" ? "–" : a[i]));
+        if (m === 1) {
+          let best = Math.min(
+            ...all.map((i) => (typeof a[i] === "number" ? Math.abs(a[i] - z.answer) : Infinity)),
+          );
+          let winners = [];
+          for (let i of all)
+            if (
+              a[i] === z.answer ||
+              (!s.flag && typeof a[i] === "number" && Math.abs(a[i] - z.answer) === best)
+            ) {
+              scores[i] += a[i] === z.answer ? 3 : 2;
+              winners.push(N(i));
+            }
+          if (winners.length) rows.unshift("🏆 " + winners.join(" & "));
+          return result(s, String(z.answer), rows);
+        }
+        if (m === 2) {
+          let count = (v) => all.filter((i) => a[i] === v).length;
+          return result(s, count("ja") + " × Schon gemacht", [
+            "Noch nie · " + count("nein"),
+            "Enthalten · " + (all.length - count("ja") - count("nein")),
+          ]);
+        }
+        let votes = all.map((i) => all.filter((j) => a[j] === i).length),
+          max = Math.max(...votes);
+        let win = all.filter((i, j) => max && votes[j] === max);
+        rows = all.map((i, j) => N(i) + " · " + votes[j] + " Stimmen");
+        if (m === 5) {
+          if (win.length === 1 && win[0] === z.spy) {
+            for (let i of all) if (a[i] === z.spy) scores[i] += 3;
+          } else scores[z.spy] += 3;
+          return result(s, N(z.spy) + " war der Imposter", ["Wort · " + z.word, ...rows]);
+        }
+        all.forEach((i, j) => (scores[i] += votes[j]));
+        if (m === 3 && max) s.drink = win.map(N);
+        return result(s, win.map(N).join(" & ") || "Keine Stimmen", rows);
+      }
+      function lobby() {
+        return put({
+          decks: r.state.decks || {},
+          lastCards: r.state.lastCards || {},
+          phase: "lobby",
+          round: 0,
+          serial: r.state.serial + 1,
+        });
+      }
+      setInterval(() => {
+        if (!r || local || !online) return;
+        let s = r.state,
+          left = Math.ceil((s.deadline - now()) / 1000);
+        if ($("time")) $("time").textContent = Math.max(0, left) + " s";
+        if (!host() || busy) return;
+        if (s.phase === "input" && (left <= 0 || s.waiting.every((i) => r.done?.[s.serial]?.[i])))
+          run(() => put({ ...s, phase: "grading" }));
+        else if (s.phase === "grading") run(() => grade(s));
+        else if (s.phase === "result" && left <= 0) run(() => next(s));
+      }, 100);
+      function settings(p) {
+        let box = el(p, "div", "", "grid");
+        modes.forEach((v, i) => {
+          let b = btn(
+            box,
+            v,
+            () => {
+              cfg.m = i;
+              draw();
+            },
+            cfg.m === i ? "on" : "",
+          );
+          b.style.background = [
+            "#aa3065",
+            "#166983",
+            "#6244b0",
+            "#137460",
+            "#a34428",
+            "#42478d",
+            "#105b42",
+            "#8a397e",
+          ][i];
+        });
+        function sel(k, v, list) {
+          el(p, "p", v);
+          let e = el(p, "select");
+          list.forEach((x) => (el(e, "option", x[1]).value = x[0]));
+          e.value = cfg[k];
+          e.onchange = () => (cfg[k] = +e.value);
+        }
+        let m = cfg.m;
+        if (m === 7) el(p, "p", "Ein Gerät · alle Finger auf dasselbe Display");
+        else if (m === 5) el(p, "p", "Mindestens 3 Personen · eine geheime Runde");
+        else {
+          if (m !== 6)
+            sel(
+              "l",
+              "Intensität",
+              ["Locker", "Mutig", "Eskalation", "Endstufe"].map((x, i) => [i + 1, x]),
+            );
+          else {
+            el(p, "p", "Startchips pro Person · nur Spielgeld");
+            let e = el(p, "input");
+            e.type = "number";
+            e.value = cfg.chips;
+            e.oninput = () => (cfg.chips = Math.min(1000000, Math.max(1, Math.floor(+e.value) || 1)));
+          }
+          sel(
+            "n",
+            m === 6 ? "Hände" : "Runden",
+            [15, 30, 45].map((x) => [x, x]),
+          );
+          if (m !== 4)
+            sel(
+              "t",
+              "Zeit pro Entscheidung",
+              [10, 15, 20, 30, 45, 60, 90].map((x) => [x, x + " Sekunden"]),
+            );
+        }
+        btn(p, "Spiel starten", () => run(begin), "gold");
+      }
+      function finger() {
+        local = true;
+        document.body.classList.add("playing");
+        g.replaceChildren();
+        let area = el(g, "div");
+        area.id = "pad";
+        let map = new Map(),
+          until = 0,
+          done = false;
+        let msg = el(area, "strong", "Mindestens zwei Finger auflegen");
+        function reset() {
+          until = map.size >= 2 ? Date.now() + 3000 : 0;
+        }
+        area.onpointerdown = (e) => {
+          if (done) return;
+          area.setPointerCapture(e.pointerId);
+          let b = el(area, "div", "", "dot");
+          b.style.color = "hsl(" + map.size * 137 + " 95% 65%)";
+          map.set(e.pointerId, b);
+          move(e);
+          reset();
+          tone(400 + map.size * 70);
+        };
+        function move(e) {
+          let b = map.get(e.pointerId),
+            a = area.getBoundingClientRect();
+          if (!b || done) return;
+          b.style.left = e.clientX - a.left + "px";
+          b.style.top = e.clientY - a.top + "px";
+        }
+        area.onpointermove = move;
+        area.onpointerup = area.onpointercancel = (e) => {
+          if (!done) {
+            map.get(e.pointerId)?.remove();
+            map.delete(e.pointerId);
+            reset();
+          }
+        };
+        let loop = setInterval(() => {
+          if (!area.isConnected || done) {
+            clearInterval(loop);
+            return;
+          }
+          msg.textContent = until
+            ? "Halten · " + Math.ceil((until - Date.now()) / 1000)
+            : "Mindestens zwei Finger auflegen";
+          if (until && Date.now() >= until) {
+            done = true;
+            let winner = pick([...map.values()]);
+            for (let b of map.values()) if (b !== winner) b.remove();
+            winner.style.scale = "1.5";
+            msg.textContent = "Genau du!";
+            tone(880, 0.5);
+          }
+        }, 60);
+        btn(g, "Noch einmal", finger);
+        btn(g, "Zur Lobby", () => {
+          local = false;
+          draw();
+        });
+        area.scrollIntoView();
+      }
+      let visibleCards = new Map(),
+        tableKey = "";
+      function table(p, s) {
+        p.className = "felt";
+        let key = c + "-" + s.round;
+        if (key !== tableKey || (s.step === "bet" && s.phase === "input")) {
+          visibleCards.clear();
+          tableKey = key;
+        }
+        if (!s.dealer) {
+          el(p, "h2", "Blackjack · " + s.scores[me].toLocaleString("de-DE") + " Chips");
+          el(p, "small", "Spielgeld · Blackjack 3:2 · Dealer hält bei 17");
+          return;
+        }
+        function seat(container, id, label, h, active, sub) {
+          let panel = el(container, "div", "", "seat" + (active ? " active" : ""));
+          let title = el(panel, "b", label);
+          el(
+            title,
+            "em",
+            natural(h) ? "Blackjack" : value(h) > 21 ? value(h) + " · drüber" : value(h) + " P.",
+          );
+          let line = el(panel, "div", "", "hand");
+          let cards = id === "dealer" && h.length === 1 ? [...h, -1] : h;
+          cards.forEach((x, j) => {
+            let pos = id + "-" + j,
+              old = visibleCards.get(pos);
+            let animation = old === x ? "" : old === -1 ? " flip" : " deal";
+            let face = x % 13,
+              red = x >= 13 && x < 39;
+            let card = el(
+              line,
+              "div",
+              "",
+              "pc" + animation + (x === -1 ? " back" : red ? " red" : "") + (face >= 10 ? " court" : ""),
+            );
+            visibleCards.set(pos, x);
+            if (animation && j > 0 && old === undefined) card.style.animationDelay = j * 0.08 + "s";
+            if (x === -1) {
+              card.setAttribute("aria-label", "Verdeckte Karte");
+              return;
+            }
+            let suit = "♠♥♦♣"[Math.floor(x / 13)] + "︎",
+              v = ["A", 2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K"][face];
+            let corner = v + "\n" + suit;
+            el(card, "i", corner);
+            faceArt(card, face, suit);
+            el(card, "i", corner);
+          });
+          el(panel, "small", sub);
+        }
+        seat(
+          p,
+          "dealer",
+          "Dealer",
+          s.dealer,
+          false,
+          s.phase === "result" ? "Aufgedeckt" : "Eine Karte verdeckt",
+        );
+        let active = s.phase === "input" ? s.waiting[0] : null;
+        if (active) el(p, "p", active === me ? "Du bist dran" : N(active) + " ist dran");
+        let group = el(p, "div", "", "seats");
+        for (let i of [me, ...s.all.filter((id) => id !== me)]) {
+          if (!s.hands[i]) {
+            el(group, "div", N(i) + " · setzt aus", "seat");
+            continue;
+          }
+          seat(
+            group,
+            i,
+            N(i) + (me === i ? " (du)" : ""),
+            s.hands[i],
+            active === i,
+            (active === i ? "Am Zug · " : "") + "Einsatz " + s.bet[i],
+          );
+        }
+      }
+      // Kleine eigene Bildkarten, ohne weiteren Bilderdownload.
+      function faceArt(card, face, suit) {
+        if (face === 0) {
+          el(card, "span", suit);
+          return;
+        }
+        if (face < 10) {
+          const layouts = [
+            [],
+            [1, 13],
+            [1, 7, 13],
+            [0, 2, 12, 14],
+            [0, 2, 7, 12, 14],
+            [0, 2, 6, 8, 12, 14],
+            [0, 2, 4, 6, 8, 12, 14],
+            [0, 2, 4, 6, 8, 10, 12, 14],
+            [0, 2, 3, 5, 7, 9, 11, 12, 14],
+            [0, 2, 3, 4, 5, 9, 10, 11, 12, 14],
+          ];
+          let grid = el(card, "div", "", "pips");
+          for (const n of layouts[face]) {
+            let pip = el(grid, "b", suit);
+            pip.style.gridArea = 1 + Math.floor(n / 3) + " / " + (1 + (n % 3));
+            if (n > 7) pip.style.transform = "rotate(180deg)";
+          }
+          return;
+        }
+        const hats = [
+          '<path d="M7 17Q6 6 20 7L32 10L32 17Z" fill="currentColor"/><path d="M17 11Q16 2 5 2L8 9Z" fill="#e1ae37"/>',
+          '<path d="M9 17L6 5L15 10L20 2L25 10L34 5L31 17Z" fill="#f1bc49"/><circle cx="20" cy="12" r="3" fill="currentColor"/>',
+          '<path d="M7 17L5 3L13 9L20 1L27 9L35 3L33 17Z" fill="#ecc34e"/><path d="M9 13H31" stroke="currentColor" stroke-width="3"/>',
+        ];
+        const hair =
+          face === 11
+            ? '<path d="M7 15Q-2 28 7 37L15 31L26 33L33 38Q42 29 32 14Z" fill="#aa592e"/>'
+            : '<path d="M8 15H31V26H8Z" fill="#382135"/>';
+        let figure = el(card, "div", "", "portrait");
+        figure.innerHTML =
+          '<svg viewBox="0 0 40 56" aria-hidden="true">' +
+          hair +
+          '<path d="M1 55L4 38L20 30L36 38L39 55Z" fill="currentColor"/><path d="M7 36L24 55M33 36L16 55" stroke="#f1bc49" stroke-width="4"/><rect x="11" y="12" width="18" height="21" rx="8" fill="#ffdaaf"/><path d="M14 21H17M23 21H26" stroke="#322232" stroke-width="2"/><path d="M17 27Q20 29 23 27" stroke="#b1253c" fill="none"/>' +
+          (face === 12 ? '<path d="M10 23Q20 35 30 23Q31 34 20 38Q9 34 10 23" fill="#46243a"/>' : "") +
+          hats[face - 10] +
+          "</svg>";
+      }
+
+      function draw() {
+        let s = r.state,
+          { m, phase, step } = s,
+          prev = $("draft"),
+          v = prev?.value,
+          focus = prev && document.activeElement === prev;
+        g.replaceChildren();
+        let p = el(g, "section");
+        el(p, "small", "Raum " + c + " · " + keys(r.members).length + "/12 · " + N(me));
+        document.body.classList.toggle("playing", phase !== "lobby");
+        let k = c + ":" + s.serial + phase;
+        if (phase === "result" && s.drink?.length && s.deadline - now() > 8000) showDrinkPopup(s.drink, k);
+        if (phase !== "result") $("toast").hidden = true;
+        if (last !== k) {
+          tone(phase === "result" ? 850 : 260 + (m || 0) * 45, 0.26);
+          last = k;
+        }
+        if (phase === "lobby") {
+          el(p, "h2", "Lobby · " + c);
+          el(p, "p", keys(r.members).map(N).join(" · "));
+          if (host()) settings(p);
+          else el(p, "p", "Warte auf den Spielleiter …");
+        } else {
+          el(p, "h3", modes[m] + " · " + s.round + "/" + s.n);
+          let box = el(g, "section");
+          if (m === 6 && phase !== "final") table(box, s);
+          if (phase === "input") {
+            if (m !== 4 && m !== 5) {
+              let timer = el(box, "div");
+              timer.id = "time";
+              if (m === 6) box.prepend(timer);
+            }
+            let sent = r.done?.[s.serial] || {};
+            if (m === 4) {
+              el(box, "h2", N(s.who) + " ist dran");
+              if (step === "task") el(box, "p", s.q);
+            } else if (m === 5) {
+              let t = el(box, "h2", "Rolle laden …");
+              get(ref(db, "cc3Roles/" + c + "/" + s.role + "/" + me))
+                .then((x) => (t.textContent = x.val()))
+                .catch(fail);
+              if (step === "hint") el(box, "p", "Gib einen Hinweis, ohne das Wort zu nennen.");
+              else {
+                for (let x of s.hints) el(box, "div", x, "line");
+                el(box, "h3", "Diskutiert und stimmt ab. Wer blufft?");
+              }
+            } else if (m !== 6) {
+              el(box, "h2", s.q);
+              if (s.flag) {
+                let img = el(box, "img", "", "flag");
+                img.alt = "Gesuchte Landesflagge";
+                img.decoding = "async";
+                img.fetchPriority = "high";
+                img.referrerPolicy = "no-referrer";
+                img.onerror = () => {
+                  img.onerror = () => {
+                    img.remove();
+                    el(box, "small", "Flagge konnte nicht geladen werden. Du kannst überspringen.");
+                  };
+                  img.src = "https://flagcdn.com/" + s.flag + ".svg";
+                };
+                img.src = "https://flagcdn.com/w320/" + s.flag + ".png";
+              }
+            }
+            if (m !== 4)
+              el(box, "p", s.waiting.filter((i) => sent[i]).length + " / " + s.waiting.length + " bereit");
+            let choice = (x, y) => btn(box, x, () => send(y));
+            if (sent[me] || !s.waiting.includes(me)) el(box, "p", "Warte auf die anderen …");
+            else {
+              if (step === "choose") {
+                choice("Wahrheit", "T");
+                choice("Pflicht", "D");
+              } else if (step === "task") choice("Weiter", "ok");
+              else if (step === "bet") {
+                let line = el(box, "p"),
+                  amount = stake.key === k ? stake.n : 0;
+                let show = () => {
+                  stake = { key: k, n: amount };
+                  line.textContent = "Einsatz · " + amount;
+                };
+                show();
+                [1, 5, 10, 25, 100].forEach((x, j) => {
+                  let b = btn(
+                    box,
+                    x,
+                    () => {
+                      amount = Math.min(Math.floor(s.scores[me]), amount + x);
+                      show();
+                    },
+                    "chip",
+                  );
+                  b.style.background = ["#324870", "#a92141", "#2e7d54", "#693298", "#171725"][j];
+                });
+                btn(box, "Zurücksetzen", () => {
+                  amount = 0;
+                  show();
+                });
+                btn(
+                  box,
+                  "Setzen",
+                  () => {
+                    if (amount) send(amount);
+                  },
+                  "gold",
+                );
+              } else if (step === "play") {
+                let buttons = el(box, "div", "", "controls");
+                btn(buttons, "Karte", () => send("hit"), "gold");
+                btn(buttons, "Halten", () => send("stand"));
+                box.prepend(buttons);
+              } else if (step === "hint" || (m === 1 && !s.flag)) {
+                let i = el(box, "input");
+                i.id = "draft";
+                i.maxLength = 80;
+                i.placeholder = m === 1 ? "Deine Zahl" : "Dein Hinweis";
+                if (m === 1) i.inputMode = "decimal";
+                if (prev?.dataset.key === k) i.value = v;
+                i.dataset.key = k;
+                if (focus) i.focus();
+                btn(
+                  box,
+                  "Abgeben",
+                  () => {
+                    let x = i.value.trim(),
+                      n = Number(x.replace(",", "."));
+                    if (x && (m !== 1 || Number.isFinite(n))) send(m === 1 ? n : x);
+                  },
+                  "gold",
+                );
+              } else if (m === 1) s.choices.forEach((x) => choice(x, x));
+              else if (m === 2) {
+                choice("Schon gemacht", "ja");
+                choice("Noch nie", "nein");
+              } else for (let i of s.all) if (m !== 5 || i !== me) choice(N(i), i);
+              if (step !== "play") choice("Überspringen", "-");
+            }
+          }
+          if (phase === "grading" && m !== 6) el(box, "p", "Auswertung …");
+          if (phase === "result") {
+            el(box, "div", s.title, "win");
+            for (let x of s.rows || []) el(box, "div", x, "line");
+            el(box, "div").id = "time";
+            if (host()) btn(box, "Pause überspringen", () => run(() => next(s)), "gold");
+          }
+          let rank = [...s.all].sort((a, b) => s.scores[b] - s.scores[a]);
+          if (phase === "final") {
+            el(box, "h2", m === 2 ? "Gesprächsrunde beendet" : "Siegerpodest");
+            if (m !== 2) {
+              let pod = el(box, "div", "", "pod");
+              for (let j of [1, 0, 2])
+                if (rank[j]) {
+                  let i = rank[j],
+                    b = el(
+                      pod,
+                      "b",
+                      rank.findIndex((x) => s.scores[x] === s.scores[i]) +
+                        1 +
+                        ". " +
+                        N(i) +
+                        " · " +
+                        s.scores[i],
+                    );
+                  b.style.background = ["gold", "silver", "#db9357"][j];
+                  b.style.height = [142, 106, 82][j] + "px";
+                }
+            }
+          }
+          if (m !== 2) {
+            let panel = el(g, "section");
+            for (let i of rank)
+              el(panel, "div", N(i) + " · " + s.scores[i] + (m === 6 ? " Chips" : " P."), "line");
+          }
+          if (host())
+            btn(
+              g,
+              phase === "final" ? "Neue Partie" : "Runde verlassen · alle zur Lobby",
+              () => run(lobby),
+              "gold",
+            );
+        }
+        if (!host() || phase === "lobby")
+          btn(g, "Raum verlassen", () =>
+            run(async () => {
+              if (!host() && phase === "lobby") await set(R("/members/" + me), null);
+              exit();
+            }),
+          );
+      }
+    }
+    launch().catch((e) => {
+      clearTimeout(window.connectTimer);
+      retryMessage(
+        "Das Spiel konnte nicht geladen werden. Prüfe deine Internetverbindung und lade es erneut. " +
+          (e.code || ""),
+      );
+    });
+  </script>
 </html>
+```
